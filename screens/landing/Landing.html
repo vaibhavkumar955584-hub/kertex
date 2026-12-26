@@ -1,0 +1,442 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kestrel — Frontend Deployment Platform</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="ac74baad84094e87===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#4F46E5',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EEF2FF',
+        'light-on-primary-container': '#312E81',
+        'light-secondary': '#52525B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F4F4F5',
+        'light-on-secondary-container': '#18181B',
+        'light-background': '#FAFAFA',
+        'light-on-background': '#18181B',
+        'light-surface': '#FAFAFA',
+        'light-surface-dim': '#F4F4F5',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F4F5',
+        'light-surface-container': '#E4E4E7',
+        'light-surface-container-high': '#D4D4D8',
+        'light-surface-container-highest': '#A1A1AA',
+        'light-on-surface': '#18181B',
+        'light-on-surface-variant': '#52525B',
+        'light-outline': '#71717A',
+        'light-outline-variant': '#E4E4E7',
+        'light-ready': '#15803D',
+        'light-on-ready': '#FFFFFF',
+        'light-ready-container': '#DCFCE7',
+        'light-on-ready-container': '#14532D',
+        'light-building': '#B45309',
+        'light-on-building': '#FFFFFF',
+        'light-building-container': '#FEF3C7',
+        'light-on-building-container': '#78350F',
+        'light-failed': '#DC2626',
+        'light-on-failed': '#FFFFFF',
+        'light-failed-container': '#FEE2E2',
+        'light-on-failed-container': '#7F1D1D',
+        'light-queued': '#52525B',
+        'light-on-queued': '#FFFFFF',
+        'light-queued-container': '#F4F4F5',
+        'light-on-queued-container': '#27272A',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'dark-primary': '#6366F1',
+        'dark-on-primary': '#070707',
+        'dark-primary-container': '#1E1B4B',
+        'dark-on-primary-container': '#E0E7FF',
+        'dark-secondary': '#A1A1AA',
+        'dark-on-secondary': '#18181B',
+        'dark-secondary-container': '#27272A',
+        'dark-on-secondary-container': '#F4F4F5',
+        'dark-background': '#09090B',
+        'dark-on-background': '#FAFAFA',
+        'dark-surface': '#09090B',
+        'dark-surface-dim': '#09090B',
+        'dark-surface-bright': '#27272A',
+        'dark-surface-container-lowest': '#111113',
+        'dark-surface-container-low': '#18181B',
+        'dark-surface-container': '#27272A',
+        'dark-surface-container-high': '#3F3F46',
+        'dark-surface-container-highest': '#52525B',
+        'dark-on-surface': '#FAFAFA',
+        'dark-on-surface-variant': '#A1A1AA',
+        'dark-outline': '#71717A',
+        'dark-outline-variant': '#27272A',
+        'dark-ready': '#22C55E',
+        'dark-on-ready': '#052E16',
+        'dark-ready-container': '#052E16',
+        'dark-on-ready-container': '#BBF7D0',
+        'dark-building': '#F59E0B',
+        'dark-on-building': '#451A03',
+        'dark-building-container': '#451A03',
+        'dark-on-building-container': '#FDE68A',
+        'dark-failed': '#EF4444',
+        'dark-on-failed': '#3C0909',
+        'dark-failed-container': '#450A0A',
+        'dark-on-failed-container': '#FECACA',
+        'dark-queued': '#A1A1AA',
+        'dark-on-queued': '#18181B',
+        'dark-queued-container': '#27272A',
+        'dark-on-queued-container': '#E4E4E7',
+        'dark-error': '#EF4444',
+        'dark-on-error': '#3C0909',
+        'dark-error-container': '#450A0A',
+        'dark-on-error-container': '#FECACA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 h-14 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+      <div class="max-w-[1200px] mx-auto h-full px-gutter-lg md:px-page-margin flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-xl min-w-0">
+          <a href="Landing.html" class="flex items-center gap-gutter-sm rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary shrink-0">
+            <svg class="w-5 h-5 text-light-primary dark:text-dark-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+              <path d="M9 8v8M9 12l6-4M9 12l6 4"></path>
+            </svg>
+            <span class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Kestrel</span>
+          </a>
+          <nav aria-label="Primary" class="hidden sm:flex items-center gap-gutter-md">
+            <a href="#how-it-works" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface py-4 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+              <span data-design-text-token="label-lg">How it works</span>
+            </a>
+            <a href="../projects/Projects.html" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface py-4 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+              <span data-design-text-token="label-lg">Projects</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <label class="sr-only" for="view-state-select">View state</label>
+          <select id="view-state-select" aria-label="Preview screen state" class="h-8 pl-2.5 pr-7 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-sm focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <option value="default">State: Default</option>
+            <option value="loading">State: Loading</option>
+            <option value="empty">State: Empty</option>
+            <option value="error">State: Error</option>
+            <option value="no-permission">State: No permission</option>
+          </select>
+
+          <button id="theme-toggle" type="button" aria-label="Toggle light or dark theme" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span id="theme-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-[1200px] w-full mx-auto px-gutter-lg md:px-page-margin py-section md:py-12 flex flex-col justify-center">
+      <!-- Default State -->
+      <section id="state-default" class="flex flex-col gap-12">
+        <!-- Asymmetric Hero -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          <div class="lg:col-span-7 flex flex-col gap-gutter-lg min-w-0">
+            <div class="inline-flex items-center gap-gutter-sm self-start px-2.5 py-1 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+              <span class="w-1.5 h-1.5 rounded-full bg-light-ready dark:bg-dark-ready" aria-hidden="true"></span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">GitHub-native frontend deployments</span>
+            </div>
+
+            <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance" data-design-text-token="display-lg">
+              Deploy frontend repositories from GitHub in seconds.
+            </h1>
+
+            <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose text-pretty" data-design-text-token="body-md">
+              Connect a repository, configure your build command and environment variables, and ship immutable deployments with live log streaming and instant rollbacks.
+            </p>
+
+            <div class="pt-gutter-xs flex flex-wrap items-center gap-gutter-md">
+              <a id="github-auth-btn" href="../projects/Projects.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm h-10 px-gutter-xl rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg whitespace-nowrap transition-colors duration-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface dark:focus-visible:ring-offset-dark-surface">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path>
+                </svg>
+                <span data-design-text-token="label-lg">Continue with GitHub</span>
+              </a>
+
+              <a href="#how-it-works" class="inline-flex items-center justify-center h-10 px-gutter-lg rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-lg whitespace-nowrap hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+                <span data-design-text-token="label-lg">How it works</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Live Deployment Preview Card -->
+          <div class="lg:col-span-5 min-w-0">
+            <div class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest overflow-hidden">
+              <div class="px-gutter-lg py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low flex items-center justify-between gap-gutter-sm">
+                <div class="min-w-0">
+                  <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">kestrel-web-dashboard</p>
+                  <p class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">https://kestrel-web.kestrel.app</p>
+                </div>
+                <span role="status" class="shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm font-label text-label-sm border border-light-outline-variant dark:border-dark-outline-variant bg-light-ready-container dark:bg-dark-ready-container text-light-on-ready-container dark:text-dark-on-ready-container">
+                  <span class="w-1.5 h-1.5 rounded-full bg-light-ready dark:bg-dark-ready" aria-hidden="true"></span>
+                  <span>Ready</span>
+                </span>
+              </div>
+
+              <!-- Pipeline Bar -->
+              <div class="px-gutter-lg py-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-xs font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant overflow-x-auto">
+                <span class="text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">Queued 1.2s</span>
+                <span aria-hidden="true">→</span>
+                <span class="text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">Building 28.4s</span>
+                <span aria-hidden="true">→</span>
+                <span class="text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">Publishing 4.1s</span>
+                <span aria-hidden="true">→</span>
+                <span class="text-light-ready dark:text-dark-ready font-medium whitespace-nowrap">Ready</span>
+              </div>
+
+              <!-- Log Snapshot -->
+              <div class="p-gutter-lg bg-light-surface dark:bg-dark-surface font-mono text-mono-sm tabular-nums flex flex-col gap-1 min-w-0">
+                <div class="flex gap-gutter-md min-w-0">
+                  <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">17:42:01</span>
+                  <span class="text-light-on-surface dark:text-dark-on-surface min-w-0 truncate">Cloning mchen-dev/kestrel-web-dashboard (main · a4f9c12)</span>
+                </div>
+                <div class="flex gap-gutter-md min-w-0">
+                  <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">17:42:04</span>
+                  <span class="text-light-on-surface dark:text-dark-on-surface min-w-0 truncate">Running `npm run build` with Node 22.x</span>
+                </div>
+                <div class="flex gap-gutter-md min-w-0">
+                  <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">17:42:29</span>
+                  <span class="text-light-on-surface dark:text-dark-on-surface min-w-0 truncate">Compiled .next output (42 static routes, 184 kB)</span>
+                </div>
+                <div class="flex gap-gutter-md min-w-0">
+                  <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">17:42:34</span>
+                  <span class="text-light-ready dark:text-dark-ready min-w-0 truncate">Deployment live at https://kestrel-web.kestrel.app</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Three-Step Explanation -->
+        <div id="how-it-works" class="flex flex-col gap-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Three steps from push to production</h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+            <article class="h-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-xl flex flex-col justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-sm">
+                <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary" data-design-text-token="mono-sm">01 · Connect</span>
+                <h3 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Pick a GitHub repository</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">
+                  Authorize read access to your repositories and choose the branch or monorepo root folder to deploy.
+                </p>
+              </div>
+              <div class="px-gutter-md py-gutter-sm rounded-sm border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                mchen-dev/kestrel-web-dashboard (main)
+              </div>
+            </article>
+
+            <article class="h-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-xl flex flex-col justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-sm">
+                <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary" data-design-text-token="mono-sm">02 · Configure</span>
+                <h3 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Configure build and env</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">
+                  Set your framework preset, build command, output folder, Node version, and encrypted environment variables.
+                </p>
+              </div>
+              <div class="px-gutter-md py-gutter-sm rounded-sm border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                NODE=22.x · npm run build → .next
+              </div>
+            </article>
+
+            <article class="h-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-xl flex flex-col justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-sm">
+                <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary" data-design-text-token="mono-sm">03 · Ship</span>
+                <h3 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Watch logs and ship</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-balance" data-design-text-token="body-sm">
+                  Stream build output in real time, verify the live URL, and roll back to any previous deployment in one click.
+                </p>
+              </div>
+              <div class="px-gutter-md py-gutter-sm rounded-sm border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface font-mono text-mono-sm text-light-ready dark:text-dark-ready truncate">
+                ✓ Live · https://kestrel-web.kestrel.app
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Loading State -->
+      <section id="state-loading" hidden class="flex flex-col gap-8" aria-busy="true" aria-label="Loading authentication session">
+        <div class="max-w-2xl flex flex-col gap-gutter-md">
+          <div class="h-10 w-3/4 rounded bg-light-surface-container dark:bg-dark-surface-container animate-pulse"></div>
+          <div class="h-5 w-full rounded bg-light-surface-container-low dark:bg-dark-surface-container-low animate-pulse"></div>
+          <div class="h-10 w-48 rounded bg-light-surface-container dark:bg-dark-surface-container animate-pulse"></div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+          <div class="h-36 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-xl animate-pulse"></div>
+          <div class="h-36 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-xl animate-pulse"></div>
+          <div class="h-36 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-xl animate-pulse"></div>
+        </div>
+      </section>
+
+      <!-- Empty State -->
+      <section id="state-empty" hidden class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-xl max-w-lg mx-auto text-center flex flex-col items-center gap-gutter-md">
+        <span class="material-symbols-outlined text-[28px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">cloud_off</span>
+        <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">No active GitHub session</h2>
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">
+          Sign in with your GitHub account to access your frontend projects and deployment history.
+        </p>
+        <button type="button" onclick="setViewState(&#39;default&#39;)" class="inline-flex items-center justify-center h-9 px-gutter-lg rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+          <span data-design-text-token="label-lg">Return to sign in</span>
+        </button>
+      </section>
+
+      <!-- Error State -->
+      <section id="state-error" hidden role="alert" class="rounded border border-light-failed dark:border-dark-failed bg-light-failed-container dark:bg-dark-failed-container p-gutter-xl max-w-lg mx-auto flex flex-col gap-gutter-md">
+        <div class="flex items-start gap-gutter-md">
+          <span class="material-symbols-outlined text-[22px] text-light-on-failed-container dark:text-dark-on-failed-container shrink-0" aria-hidden="true">error</span>
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-title-md text-light-on-failed-container dark:text-dark-on-failed-container" data-design-text-token="title-md">GitHub OAuth handshake failed</h2>
+            <p class="font-body text-body-sm text-light-on-failed-container dark:text-dark-on-failed-container" data-design-text-token="body-sm">
+              Unable to reach the authentication service (HTTP 503). Check your network connection and retry.
+            </p>
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button type="button" onclick="setViewState(&#39;default&#39;)" class="inline-flex items-center justify-center h-9 px-gutter-lg rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span data-design-text-token="label-lg">Retry</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- No-Permission State -->
+      <section id="state-no-permission" hidden class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-xl max-w-lg mx-auto flex flex-col gap-gutter-md">
+        <div class="flex items-start gap-gutter-md">
+          <span class="material-symbols-outlined text-[22px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" aria-hidden="true">lock</span>
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">GitHub organization approval required</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">
+              Your GitHub account is not authorized for this Kestrel workspace. Request access from an organization owner.
+            </p>
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button type="button" onclick="setViewState(&#39;default&#39;)" class="inline-flex items-center justify-center h-9 px-gutter-lg rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span data-design-text-token="label-lg">Switch account</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+      <div class="max-w-[1200px] mx-auto px-gutter-lg md:px-page-margin py-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="font-mono text-mono-sm">Kestrel · Next.js · Vite · Astro · Remix · Static</span>
+        <span class="inline-flex items-center gap-1.5 font-mono text-mono-sm">
+          <span class="w-1.5 h-1.5 rounded-full bg-light-ready dark:bg-dark-ready" aria-hidden="true"></span>
+          <span>All build runners operational</span>
+        </span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const KestrelApiClient = {
+      async getSession() {
+        return { authenticated: false, provider: 'github' };
+      }
+    };
+
+    function applyTheme(dark) {
+      document.documentElement.classList.toggle('dark', dark);
+      document.getElementById('theme-icon').textContent = dark ? 'light_mode' : 'dark_mode';
+      try { localStorage.setItem('kestrel-theme', dark ? 'dark' : 'light'); } catch (e) {}
+    }
+
+    (function initTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem('kestrel-theme'); } catch (e) {}
+      applyTheme(saved === 'dark');
+    })();
+
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      applyTheme(!document.documentElement.classList.contains('dark'));
+    });
+
+    function setViewState(state) {
+      ['default', 'loading', 'empty', 'error', 'no-permission'].forEach(s => {
+        document.getElementById('state-' + s).hidden = (s !== state);
+      });
+      document.getElementById('view-state-select').value = state;
+    }
+
+    document.getElementById('view-state-select').addEventListener('change', (e) => {
+      setViewState(e.target.value);
+    });
+  </script>
+
+
+</body></html>

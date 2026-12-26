@@ -1,0 +1,10 @@
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: kertex-caddy-local
+    ports:
+      - "8088:8088"
+    volumes:
+      - ./caddy/Caddyfile.local:/etc/caddy/Caddyfile:ro
+      - ../_sites:/srv/sites:ro
+    restart: unless-stopped

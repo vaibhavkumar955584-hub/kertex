@@ -1,0 +1,502 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, GitBranch, Lock, Plus, Rocket, Search, Trash2 } from "lucide-react";
+import { AppHeader } from "@/components/AppHeader";
+import { PreDeployWarningsCard } from "@/components/PreDeployWarningsCard";
+import { apiClient } from "@/lib/api-client";
+import type { FrameworkType, GitHubRepo, PackageManager } from "@/lib/types";
+
+export default function NewProjectPage() {
+  const router = useRouter();
+  const [ownerInput, setOwnerInput] = useState("");
+  const [loadingRepos, setLoadingRepos] = useState(false);
+  const [repos, setRepos] = useState<GitHubRepo[]>([]);
+  const [reposError, setReposError] = useState<string | null>(null);
+  const [manualRepo, setManualRepo] = useState("");
+  const [defaultBranch, setDefaultBranch] = useState("main");
+
+  const [selectedRepoId, setSelectedRepoId] = useState<string>("");
+  const [slug, setSlug] = useState("");
+  const [framework, setFramework] = useState<FrameworkType>("VITE");
+  const [packageManager, setPackageManager] = useState<PackageManager>("NPM");
+  const [rootDir, setRootDir] = useState(".");
+  const [buildCommand, setBuildCommand] = useState("npm run build");
+  const [outputDir, setOutputDir] = useState("dist");
+  const [nodeVersion, setNodeVersion] = useState("22.x");
+  const [autoDeploy, setAutoDeploy] = useState(true);
+  const [envVars, setEnvVars] = useState<{ key: string; value: string }[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchRepos = async (owner?: string) => {
+    setLoadingRepos(true);
+    setReposError(null);
+    try {
+      const data = await apiClient.listRepos(owner);
+      setRepos(data);
+    } catch (err) {
+      setReposError(err instanceof Error ? err.message : "Could not load GitHub repositories.");
+      setRepos([]);
+    } finally {
+      setLoadingRepos(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchRepos();
+  }, []);
+
+  const selectedRepo = repos.find((r) => r.id === selectedRepoId) ?? null;
+  const activeRepoFullName = manualRepo.trim() || selectedRepo?.fullName || "";
+
+  const applyRepo = (repo: GitHubRepo) => {
+    setSelectedRepoId(repo.id);
+    setManualRepo(repo.fullName);
+    setDefaultBranch(repo.defaultBranch || "main");
+    const repoName = repo.fullName.split("/")[1] ?? repo.fullName;
+    setSlug(repoName.toLowerCase().replace(/[^a-z0-9-]/g, "-"));
+    setFramework(repo.detectedFramework);
+    setPackageManager(repo.detectedPackageManager);
+    setRootDir(repo.suggestedRootDir);
+    setBuildCommand(repo.suggestedBuildCommand);
+    setOutputDir(repo.suggestedOutputDir);
+    setNodeVersion(repo.suggestedNodeVersion);
+  };
+
+  const handleManualRepoChange = (val: string) => {
+    setManualRepo(val);
+    setSelectedRepoId("");
+    const parts = val.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "").split("/");
+    const repoName = parts[1] ?? "";
+    if (repoName) {
+      setSlug(repoName.toLowerCase().replace(/[^a-z0-9-]/g, "-"));
+    }
+  };
+
+  const handleAddEnv = () => {
+    setEnvVars((prev) => [...prev, { key: "", value: "" }]);
+  };
+
+  const handleRemoveEnv = (index: number) => {
+    setEnvVars((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleEnvChange = (index: number, field: "key" | "value", value: string) => {
+    setEnvVars((prev) =>
+      prev.map((row, i) => (i === index ? { ...row, [field]: value } : row)),
+    );
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanedRepo = activeRepoFullName
+      .replace(/^https?:\/\/github\.com\//, "")
+      .replace(/\.git$/, "")
+      .trim();
+
+    if (!/^[^/\s]+\/[^/\s]+$/.test(cleanedRepo)) {
+      setError("Enter a valid GitHub repository in owner/repo format (e.g. vitejs/vite).");
+      return;
+    }
+
+    const cleanSlug = slug.trim().toLowerCase();
+    if (!/^[a-z0-9](?:[a-z0-9-]{1,48}[a-z0-9])?$/.test(cleanSlug)) {
+      setError("Project slug must be 3–50 lowercase letters, numbers, or hyphens.");
+      return;
+    }
+
+    setError(null);
+    setSubmitting(true);
+    try {
+      const { deployment } = await apiClient.createProject({
+        slug: cleanSlug,
+        repoFullName: cleanedRepo,
+        defaultBranch: defaultBranch.trim() || "main",
+        framework,
+        packageManager,
+        rootDir: rootDir.trim() || ".",
+        buildCommand: buildCommand.trim(),
+        outputDir: outputDir.trim() || ".",
+        nodeVersion,
+        autoDeploy,
+        envVars: envVars.filter((row) => row.key.trim().length > 0),
+      });
+      router.push(`/deployments/${deployment.id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create project.");
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <AppHeader active="new" />
+
+      <main className="mx-auto flex w-full max-w-[1000px] flex-1 flex-col gap-6 px-4 py-8 md:px-6">
+        <div className="flex flex-col gap-2">
+          <Link
+            href="/projects"
+            className="inline-flex w-fit items-center gap-1.5 text-sm text-fg-muted hover:text-fg"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Back to projects</span>
+          </Link>
+          <h1 className="text-2xl font-semibold tracking-tight text-fg">
+            Create new project
+          </h1>
+          <p className="text-sm text-fg-muted">
+            Import any public GitHub repository, configure build overrides, and deploy directly to Neon-backed infrastructure.
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+          {/* 1. Real GitHub Repo Input & Lookup */}
+          <section className="overflow-hidden rounded border border-border bg-surface">
+            <div className="border-b border-border bg-surface-muted px-4 py-3">
+              <h2 className="text-[15px] font-semibold text-fg">1. Choose GitHub repository</h2>
+            </div>
+
+            <div className="flex flex-col gap-4 p-4">
+              {/* Direct owner/repo input */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <label htmlFor="manualRepo" className="text-xs font-medium text-fg">
+                    Repository (owner/repo or GitHub URL)
+                  </label>
+                  <input
+                    id="manualRepo"
+                    type="text"
+                    value={manualRepo}
+                    onChange={(e) => handleManualRepoChange(e.target.value)}
+                    placeholder="e.g. vitejs/vite or vercel/next.js"
+                    className="h-9 rounded border border-border bg-bg px-3 font-mono text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="defaultBranch" className="text-xs font-medium text-fg">
+                    Branch
+                  </label>
+                  <div className="relative flex items-center">
+                    <GitBranch
+                      className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-fg-muted"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="defaultBranch"
+                      type="text"
+                      value={defaultBranch}
+                      onChange={(e) => setDefaultBranch(e.target.value)}
+                      placeholder="main"
+                      className="h-9 w-full rounded border border-border bg-bg pl-8 pr-3 font-mono text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Optional GitHub username lookup */}
+              <div className="border-t border-border pt-4">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <div className="relative flex-1">
+                    <Search
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="text"
+                      value={ownerInput}
+                      onChange={(e) => setOwnerInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          fetchRepos(ownerInput);
+                        }
+                      }}
+                      placeholder="Lookup public repos by GitHub username or org..."
+                      aria-label="GitHub username or organization"
+                      className="h-9 w-full rounded border border-border bg-bg pl-9 pr-3 text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => fetchRepos(ownerInput)}
+                    disabled={loadingRepos}
+                    className="inline-flex h-9 shrink-0 items-center justify-center rounded border border-border bg-surface px-3.5 text-xs font-medium text-fg transition-colors hover:bg-surface-muted disabled:opacity-60"
+                  >
+                    {loadingRepos ? "Loading..." : "Fetch repos"}
+                  </button>
+                </div>
+
+                {reposError && (
+                  <p className="mt-2 text-xs text-failed">{reposError}</p>
+                )}
+
+                {repos.length > 0 && (
+                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {repos.map((repo) => {
+                      const active = repo.id === selectedRepoId;
+                      return (
+                        <button
+                          key={repo.id}
+                          type="button"
+                          onClick={() => applyRepo(repo)}
+                          className={`flex flex-col gap-1.5 rounded border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            active
+                              ? "border-accent bg-accent-soft"
+                              : "border-border bg-surface hover:border-border-strong hover:bg-surface-muted"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate font-mono text-xs font-medium text-fg">
+                              {repo.fullName}
+                            </span>
+                            {repo.isPrivate && (
+                              <Lock className="h-3.5 w-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-fg-muted">
+                            <span>{repo.detectedFramework}</span>
+                            <span>·</span>
+                            <span>{repo.defaultBranch}</span>
+                            {repo.updatedAt && (
+                              <>
+                                <span>·</span>
+                                <span>{repo.updatedAt}</span>
+                              </>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {!loadingRepos && repos.length === 0 && !reposError && (
+                  <p className="mt-3 text-xs text-fg-muted">
+                    Enter a GitHub username above to browse public repositories, or type any{" "}
+                    <span className="font-mono text-fg">owner/repo</span> directly above.
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* 2. Pre-Deploy Warnings (when repo lookup provided them) */}
+          {selectedRepo && selectedRepo.previewWarnings.length > 0 && (
+            <PreDeployWarningsCard
+              warnings={selectedRepo.previewWarnings}
+              title={`Pre-deploy warning preview (${selectedRepo.fullName})`}
+            />
+          )}
+
+          {/* 3. Build Overrides */}
+          <section className="overflow-hidden rounded border border-border bg-surface">
+            <div className="border-b border-border bg-surface-muted px-4 py-3">
+              <h2 className="text-[15px] font-semibold text-fg">2. Project &amp; build settings</h2>
+            </div>
+            <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <label htmlFor="slug" className="text-xs font-medium text-fg">
+                  Project slug (URL subdomain)
+                </label>
+                <div className="flex items-center rounded border border-border bg-bg focus-within:ring-2 focus-within:ring-accent">
+                  <input
+                    id="slug"
+                    type="text"
+                    value={slug}
+                    onChange={(e) => setSlug(e.target.value)}
+                    placeholder="my-frontend-app"
+                    className="h-9 flex-1 bg-transparent px-3 font-mono text-sm text-fg placeholder:text-fg-muted focus:outline-none"
+                    required
+                  />
+                  <span className="border-l border-border px-3 font-mono text-xs text-fg-muted">
+                    .kertex.app
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="framework" className="text-xs font-medium text-fg">
+                  Framework preset
+                </label>
+                <select
+                  id="framework"
+                  value={framework}
+                  onChange={(e) => setFramework(e.target.value as FrameworkType)}
+                  className="h-9 rounded border border-border bg-bg px-3 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+                >
+                  <option value="VITE">Vite</option>
+                  <option value="NEXT_EXPORT">Next.js (Static Export)</option>
+                  <option value="CRA">Create React App</option>
+                  <option value="ANGULAR">Angular</option>
+                  <option value="ASTRO">Astro</option>
+                  <option value="PLAIN_HTML">Plain HTML</option>
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="nodeVersion" className="text-xs font-medium text-fg">
+                  Node.js version
+                </label>
+                <select
+                  id="nodeVersion"
+                  value={nodeVersion}
+                  onChange={(e) => setNodeVersion(e.target.value)}
+                  className="h-9 rounded border border-border bg-bg px-3 font-mono text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+                >
+                  <option value="22.x">22.x</option>
+                  <option value="20.x">20.x</option>
+                  <option value="18.x">18.x</option>
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="rootDir" className="text-xs font-medium text-fg">
+                  Root directory
+                </label>
+                <input
+                  id="rootDir"
+                  type="text"
+                  value={rootDir}
+                  onChange={(e) => setRootDir(e.target.value)}
+                  placeholder="."
+                  className="h-9 rounded border border-border bg-bg px-3 font-mono text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="outputDir" className="text-xs font-medium text-fg">
+                  Output directory
+                </label>
+                <input
+                  id="outputDir"
+                  type="text"
+                  value={outputDir}
+                  onChange={(e) => setOutputDir(e.target.value)}
+                  placeholder="dist"
+                  className="h-9 rounded border border-border bg-bg px-3 font-mono text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <label htmlFor="buildCommand" className="text-xs font-medium text-fg">
+                  Build command
+                </label>
+                <input
+                  id="buildCommand"
+                  type="text"
+                  value={buildCommand}
+                  onChange={(e) => setBuildCommand(e.target.value)}
+                  placeholder="npm run build"
+                  className="h-9 rounded border border-border bg-bg px-3 font-mono text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+                />
+              </div>
+
+              <label className="flex items-center gap-2.5 text-sm text-fg sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={autoDeploy}
+                  onChange={(e) => setAutoDeploy(e.target.checked)}
+                  className="h-4 w-4 rounded-sm border-border text-accent focus:ring-accent"
+                />
+                <span>Auto-deploy on push to default branch</span>
+              </label>
+            </div>
+          </section>
+
+          {/* 4. Environment Variables */}
+          <section className="overflow-hidden rounded border border-border bg-surface">
+            <div className="flex items-center justify-between border-b border-border bg-surface-muted px-4 py-3">
+              <div>
+                <h2 className="text-[15px] font-semibold text-fg">3. Environment variables</h2>
+                <p className="text-xs text-fg-muted">
+                  Values are AES-256-GCM encrypted at rest and write-only after saving.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleAddEnv}
+                className="inline-flex h-8 items-center gap-1 rounded border border-border bg-surface px-2.5 text-xs font-medium text-fg hover:bg-surface-muted"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Add variable</span>
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-2.5 p-4">
+              {envVars.length === 0 ? (
+                <p className="text-xs text-fg-muted">
+                  No environment variables added yet. Click &ldquo;Add variable&rdquo; if your build needs secrets.
+                </p>
+              ) : (
+                envVars.map((row, idx) => (
+                  <div key={idx} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <input
+                      type="text"
+                      placeholder="KEY"
+                      value={row.key}
+                      onChange={(e) => handleEnvChange(idx, "key", e.target.value)}
+                      aria-label={`Environment variable key ${idx + 1}`}
+                      className="h-9 flex-1 rounded border border-border bg-bg px-3 font-mono text-xs text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent"
+                    />
+                    <input
+                      type="password"
+                      placeholder="value"
+                      value={row.value}
+                      onChange={(e) => handleEnvChange(idx, "value", e.target.value)}
+                      aria-label={`Environment variable value ${idx + 1}`}
+                      className="h-9 flex-1 rounded border border-border bg-bg px-3 font-mono text-xs text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveEnv(idx)}
+                      aria-label={`Remove variable ${idx + 1}`}
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded border border-border bg-surface text-fg-muted hover:bg-failed-soft hover:text-failed"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+
+          {error && (
+            <div
+              role="alert"
+              className="rounded border border-failed bg-failed-soft px-4 py-3 text-sm text-failed-soft-fg"
+            >
+              {error}
+            </div>
+          )}
+
+          <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-bg/85 px-4 py-3 backdrop-blur-md md:-mx-6 md:px-6">
+            <span className="truncate font-mono text-xs text-fg-muted">
+              {activeRepoFullName
+                ? `${activeRepoFullName} → ${slug || "project"}.kertex.app`
+                : "Enter a GitHub repository (owner/repo)"}
+            </span>
+            <div className="flex items-center gap-3">
+              <Link
+                href="/projects"
+                className="inline-flex h-10 items-center rounded border border-border bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted"
+              >
+                Cancel
+              </Link>
+              <button
+                type="submit"
+                disabled={submitting || !activeRepoFullName}
+                className="inline-flex h-10 items-center gap-2 rounded bg-accent px-5 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-60"
+              >
+                <Rocket className="h-4 w-4" aria-hidden="true" />
+                <span>{submitting ? "Deploying..." : "Deploy"}</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,563 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deployment Detail — Kestrel</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="ac74baad84094e87===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#4F46E5',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EEF2FF',
+        'light-on-primary-container': '#312E81',
+        'light-secondary': '#52525B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F4F4F5',
+        'light-on-secondary-container': '#18181B',
+        'light-background': '#FAFAFA',
+        'light-on-background': '#18181B',
+        'light-surface': '#FAFAFA',
+        'light-surface-dim': '#F4F4F5',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F4F5',
+        'light-surface-container': '#E4E4E7',
+        'light-surface-container-high': '#D4D4D8',
+        'light-surface-container-highest': '#A1A1AA',
+        'light-on-surface': '#18181B',
+        'light-on-surface-variant': '#52525B',
+        'light-outline': '#71717A',
+        'light-outline-variant': '#E4E4E7',
+        'light-ready': '#15803D',
+        'light-on-ready': '#FFFFFF',
+        'light-ready-container': '#DCFCE7',
+        'light-on-ready-container': '#14532D',
+        'light-building': '#B45309',
+        'light-on-building': '#FFFFFF',
+        'light-building-container': '#FEF3C7',
+        'light-on-building-container': '#78350F',
+        'light-failed': '#DC2626',
+        'light-on-failed': '#FFFFFF',
+        'light-failed-container': '#FEE2E2',
+        'light-on-failed-container': '#7F1D1D',
+        'light-queued': '#52525B',
+        'light-on-queued': '#FFFFFF',
+        'light-queued-container': '#F4F4F5',
+        'light-on-queued-container': '#27272A',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'dark-primary': '#6366F1',
+        'dark-on-primary': '#070707',
+        'dark-primary-container': '#1E1B4B',
+        'dark-on-primary-container': '#E0E7FF',
+        'dark-secondary': '#A1A1AA',
+        'dark-on-secondary': '#18181B',
+        'dark-secondary-container': '#27272A',
+        'dark-on-secondary-container': '#F4F4F5',
+        'dark-background': '#09090B',
+        'dark-on-background': '#FAFAFA',
+        'dark-surface': '#09090B',
+        'dark-surface-dim': '#09090B',
+        'dark-surface-bright': '#27272A',
+        'dark-surface-container-lowest': '#111113',
+        'dark-surface-container-low': '#18181B',
+        'dark-surface-container': '#27272A',
+        'dark-surface-container-high': '#3F3F46',
+        'dark-surface-container-highest': '#52525B',
+        'dark-on-surface': '#FAFAFA',
+        'dark-on-surface-variant': '#A1A1AA',
+        'dark-outline': '#71717A',
+        'dark-outline-variant': '#27272A',
+        'dark-ready': '#22C55E',
+        'dark-on-ready': '#052E16',
+        'dark-ready-container': '#052E16',
+        'dark-on-ready-container': '#BBF7D0',
+        'dark-building': '#F59E0B',
+        'dark-on-building': '#451A03',
+        'dark-building-container': '#451A03',
+        'dark-on-building-container': '#FDE68A',
+        'dark-failed': '#EF4444',
+        'dark-on-failed': '#3C0909',
+        'dark-failed-container': '#450A0A',
+        'dark-on-failed-container': '#FECACA',
+        'dark-queued': '#A1A1AA',
+        'dark-on-queued': '#18181B',
+        'dark-queued-container': '#27272A',
+        'dark-on-queued-container': '#E4E4E7',
+        'dark-error': '#EF4444',
+        'dark-on-error': '#3C0909',
+        'dark-error-container': '#450A0A',
+        'dark-on-error-container': '#FECACA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <!-- Shared App Shell Header -->
+    <header class="sticky top-0 z-30 h-14 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+      <div class="max-w-[1200px] mx-auto h-full px-gutter-lg md:px-page-margin flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-xl min-w-0">
+          <a href="../landing/Landing.html" class="flex items-center gap-gutter-sm rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary shrink-0">
+            <svg class="w-5 h-5 text-light-primary dark:text-dark-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+              <path d="M9 8v8M9 12l6-4M9 12l6 4"></path>
+            </svg>
+            <span class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Kestrel</span>
+          </a>
+          <nav aria-label="Primary" class="flex items-center gap-gutter-md">
+            <a href="../projects/Projects.html" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface py-4 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+              <span data-design-text-token="label-lg">Projects</span>
+            </a>
+            <a href="../new-project/NewProject.html" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface py-4 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+              <span data-design-text-token="label-lg">New project</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <label class="sr-only" for="view-state-select">View state</label>
+          <select id="view-state-select" aria-label="Preview screen state" class="h-8 pl-2.5 pr-7 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-sm focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <option value="default">State: Default</option>
+            <option value="loading">State: Loading</option>
+            <option value="empty">State: Empty</option>
+            <option value="error">State: Error</option>
+            <option value="no-permission">State: No permission</option>
+          </select>
+
+          <button id="theme-toggle" type="button" aria-label="Toggle light or dark theme" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span id="theme-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          </button>
+
+          <span class="hidden sm:inline-flex items-center justify-center h-8 px-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">@mchen</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Project Sub-navigation -->
+    <div class="border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+      <div class="max-w-[1200px] mx-auto px-gutter-lg md:px-page-margin flex items-center gap-gutter-xl overflow-x-auto">
+        <a href="../project-overview/ProjectOverview.html" class="py-3 font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface whitespace-nowrap transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+          <span data-design-text-token="label-lg">Overview</span>
+        </a>
+        <a href="DeploymentDetail.html" aria-current="page" class="py-3 font-label text-label-lg text-light-on-surface dark:text-dark-on-surface border-b-2 border-light-primary dark:border-dark-primary whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+          <span data-design-text-token="label-lg">Latest deployment</span>
+        </a>
+        <a href="../settings/Settings.html" class="py-3 font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface whitespace-nowrap transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+          <span data-design-text-token="label-lg">Settings</span>
+        </a>
+      </div>
+    </div>
+
+    <main class="flex-1 max-w-[1200px] w-full mx-auto px-gutter-lg md:px-page-margin py-section flex flex-col gap-gutter-xl">
+      <!-- Deployment Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md min-w-0">
+        <div class="flex flex-col gap-gutter-xs min-w-0">
+          <div class="flex items-center gap-gutter-md flex-wrap">
+            <h1 class="font-mono text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">dpl_8f2k91a</h1>
+            <span id="deployment-status-badge" data-component-id="badge-ready" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-light-ready-container dark:bg-dark-ready-container text-light-on-ready-container dark:text-dark-on-ready-container font-label text-label-sm border border-light-outline-variant dark:border-dark-outline-variant">
+              <span class="w-1.5 h-1.5 rounded-full bg-light-ready dark:bg-dark-ready" aria-hidden="true"></span>
+              <span id="deployment-status-text" data-design-text-token="label-sm">Ready</span>
+            </span>
+          </div>
+          <p class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate" data-design-text-token="mono-sm">kestrel-web-dashboard · main · a4f9c12</p>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <button id="cancel-btn" type="button" class="inline-flex items-center justify-center h-9 px-gutter-lg rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-lg hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span data-design-text-token="label-lg">Cancel</span>
+          </button>
+          <button id="rollback-btn" type="button" class="inline-flex items-center justify-center h-9 px-gutter-lg rounded bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-lg hover:opacity-90 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-error dark:focus-visible:ring-dark-error">
+            <span data-design-text-token="label-lg">Rollback</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Default State -->
+      <div id="state-default" class="flex flex-col gap-gutter-xl">
+        <!-- Timeline: Queued, Building, Publishing, Ready -->
+        <section class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg" aria-label="Deployment timeline">
+          <ol class="grid grid-cols-2 md:grid-cols-4 gap-gutter-md">
+            <li class="flex flex-col gap-1 p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-lg">Queued</span>
+                <span class="material-symbols-outlined text-[16px] text-light-ready dark:text-dark-ready" aria-hidden="true">check_circle</span>
+              </div>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">09:30:01 · 2s</span>
+            </li>
+
+            <li class="flex flex-col gap-1 p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-lg">Building</span>
+                <span class="material-symbols-outlined text-[16px] text-light-ready dark:text-dark-ready" aria-hidden="true">check_circle</span>
+              </div>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">09:30:03 · 29s</span>
+            </li>
+
+            <li class="flex flex-col gap-1 p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-lg">Publishing</span>
+                <span class="material-symbols-outlined text-[16px] text-light-ready dark:text-dark-ready" aria-hidden="true">check_circle</span>
+              </div>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">09:30:32 · 7s</span>
+            </li>
+
+            <li class="flex flex-col gap-1 p-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-ready-container dark:bg-dark-ready-container">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-lg text-light-on-ready-container dark:text-dark-on-ready-container" data-design-text-token="label-lg">Ready</span>
+                <span class="material-symbols-outlined text-[16px] text-light-on-ready-container dark:text-dark-on-ready-container" aria-hidden="true">check_circle</span>
+              </div>
+              <span class="font-mono text-mono-sm text-light-on-ready-container dark:text-dark-on-ready-container tabular-nums" data-design-text-token="mono-sm">09:30:39 · 38s total</span>
+            </li>
+          </ol>
+        </section>
+
+        <!-- Dropped Stream Reconnect Banner -->
+        <div id="stream-dropped-banner" hidden role="status" class="rounded border border-light-building dark:border-dark-building bg-light-building-container dark:bg-dark-building-container px-gutter-lg py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-light-on-building-container dark:text-dark-on-building-container" aria-hidden="true">wifi_off</span>
+            <span class="font-body text-body-sm text-light-on-building-container dark:text-dark-on-building-container" data-design-text-token="body-sm">
+              Log stream disconnected. Live updates are paused.
+            </span>
+          </div>
+          <button id="reconnect-btn" type="button" class="inline-flex items-center justify-center h-8 px-gutter-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span data-design-text-token="label-sm">Reconnect</span>
+          </button>
+        </div>
+
+        <!-- Virtualized Live Log Viewer -->
+        <section class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest flex flex-col overflow-hidden" aria-labelledby="logs-heading">
+          <!-- Log Toolbar -->
+          <div class="px-gutter-lg py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md">
+              <h2 id="logs-heading" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Build logs</h2>
+              <span id="log-count-badge" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">12,500 lines</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 pointer-events-none" aria-hidden="true">search</span>
+                <input id="log-search" type="search" aria-label="Search build logs" placeholder="Search logs..." class="h-8 w-44 sm:w-56 pl-8 pr-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant font-mono text-mono-sm focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus-visible:ring-dark-primary">
+              </div>
+              <span id="log-match-count" hidden class="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums whitespace-nowrap"></span>
+
+              <button id="scroll-top-btn" type="button" class="inline-flex items-center h-8 px-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-sm whitespace-nowrap hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+                <span data-design-text-token="label-sm">Top</span>
+              </button>
+
+              <button id="scroll-bottom-btn" type="button" class="inline-flex items-center h-8 px-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-sm whitespace-nowrap hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+                <span data-design-text-token="label-sm">Bottom</span>
+              </button>
+
+              <button id="autoscroll-btn" type="button" aria-pressed="true" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded border border-light-primary dark:border-dark-primary bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+                <span data-design-text-token="label-sm">Auto-scroll: On</span>
+              </button>
+
+              <button id="pause-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-sm whitespace-nowrap hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+                <span data-design-text-token="label-sm">Pause</span>
+              </button>
+
+              <button id="copy-logs-btn" type="button" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-sm whitespace-nowrap hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+                <span data-design-text-token="label-sm">Copy</span>
+              </button>
+
+              <button id="simulate-drop-btn" type="button" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm whitespace-nowrap hover:text-light-on-surface dark:hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+                <span data-design-text-token="label-sm">Test drop</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Virtualized Viewport (renders only visible slice as plain text nodes) -->
+          <div id="log-viewport" tabindex="0" role="log" aria-label="Virtualized build log output" class="relative h-[440px] overflow-y-auto bg-light-surface dark:bg-dark-surface font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-2 focus:ring-inset focus:ring-light-primary dark:focus:ring-dark-primary">
+            <div id="log-spacer" class="relative w-full">
+              <div id="log-window" class="absolute left-0 right-0 top-0 px-gutter-lg"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Loading State -->
+      <section id="state-loading" hidden aria-busy="true" aria-label="Loading deployment details" class="flex flex-col gap-gutter-xl">
+        <div class="h-24 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest animate-pulse"></div>
+        <div class="h-[440px] rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest animate-pulse"></div>
+      </section>
+
+      <!-- Empty State -->
+      <section id="state-empty" hidden class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-xl text-center flex flex-col items-center gap-gutter-md">
+        <span class="material-symbols-outlined text-[28px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">terminal</span>
+        <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">No build logs recorded</h2>
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md" data-design-text-token="body-sm">
+          This deployment is still queued and has not emitted any container output yet.
+        </p>
+        <button type="button" onclick="setViewState(&#39;default&#39;)" class="inline-flex items-center justify-center h-9 px-gutter-lg rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+          <span data-design-text-token="label-lg">Refresh logs</span>
+        </button>
+      </section>
+
+      <!-- Error State -->
+      <section id="state-error" hidden role="alert" class="rounded border border-light-failed dark:border-dark-failed bg-light-failed-container dark:bg-dark-failed-container p-gutter-xl flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+        <div class="flex items-start gap-gutter-md">
+          <span class="material-symbols-outlined text-[22px] text-light-on-failed-container dark:text-dark-on-failed-container shrink-0" aria-hidden="true">error</span>
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-title-md text-light-on-failed-container dark:text-dark-on-failed-container" data-design-text-token="title-md">Failed to load deployment</h2>
+            <p class="font-body text-body-sm text-light-on-failed-container dark:text-dark-on-failed-container" data-design-text-token="body-sm">
+              Could not retrieve deployment metadata or log stream.
+            </p>
+          </div>
+        </div>
+        <button type="button" onclick="setViewState(&#39;default&#39;)" class="inline-flex items-center justify-center h-9 px-gutter-lg rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-lg shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+          <span data-design-text-token="label-lg">Retry</span>
+        </button>
+      </section>
+
+      <!-- No-Permission State -->
+      <section id="state-no-permission" hidden class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-xl flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+        <div class="flex items-start gap-gutter-md">
+          <span class="material-symbols-outlined text-[22px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" aria-hidden="true">lock</span>
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">No permission to view build logs</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">
+              Deployment logs may contain build-time metadata restricted to Developers and Owners.
+            </p>
+          </div>
+        </div>
+        <a href="../project-overview/ProjectOverview.html" class="inline-flex items-center justify-center h-9 px-gutter-lg rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-lg shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+          <span data-design-text-token="label-lg">Back to overview</span>
+        </a>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const KestrelApiClient = {
+      async cancelDeployment() { return { status: 'cancelled' }; },
+      async rollbackDeployment() { return { status: 'ready', rolledBack: true }; }
+    };
+
+    const ROW_HEIGHT = 22;
+    const TOTAL_INITIAL_LINES = 12500;
+    const allLogs = [];
+    for (let i = 1; i <= TOTAL_INITIAL_LINES; i++) {
+      const sec = String(Math.floor(i / 350) % 60).padStart(2, '0');
+      const ms = String((i * 7) % 1000).padStart(3, '0');
+      let msg = `[09:30:${sec}.${ms}] Compiling module chunk_${i} (src/app/routes/page_${i}.tsx)`;
+      if (i === 1) msg = `[09:30:01.012] Cloning repository mchen-dev/kestrel-web-dashboard (commit a4f9c12)...`;
+      else if (i === 2) msg = `[09:30:02.440] Installing dependencies with npm ci (Node v22.11.0)...`;
+      else if (i === 12499) msg = `[09:30:38.810] Uploading 418 static assets to edge storage...`;
+      else if (i === 12500) msg = `[09:30:39.104] Deployment ready at https://kestrel-web.kestrel.app`;
+      allLogs.push(msg);
+    }
+
+    let filteredLogs = allLogs;
+    let autoScroll = true;
+    let paused = false;
+
+    const viewport = document.getElementById('log-viewport');
+    const spacer = document.getElementById('log-spacer');
+    const logWindow = document.getElementById('log-window');
+
+    function renderVirtualLogs() {
+      const total = filteredLogs.length;
+      spacer.style.height = (total * ROW_HEIGHT) + 'px';
+      document.getElementById('log-count-badge').textContent = total.toLocaleString() + ' lines';
+
+      const scrollTop = viewport.scrollTop;
+      const viewHeight = viewport.clientHeight || 440;
+      const start = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - 5);
+      const end = Math.min(total, Math.ceil((scrollTop + viewHeight) / ROW_HEIGHT) + 5);
+
+      logWindow.style.transform = `translateY(${start * ROW_HEIGHT}px)`;
+      const frag = document.createDocumentFragment();
+      for (let i = start; i < end; i++) {
+        const line = document.createElement('div');
+        line.style.height = ROW_HEIGHT + 'px';
+        line.style.lineHeight = ROW_HEIGHT + 'px';
+        line.className = 'whitespace-pre truncate';
+        // Strictly plain text, never HTML
+        line.textContent = `${String(i + 1).padStart(5, ' ')}  ${filteredLogs[i]}`;
+        frag.appendChild(line);
+      }
+      logWindow.replaceChildren(frag);
+    }
+
+    viewport.addEventListener('scroll', renderVirtualLogs);
+
+    document.getElementById('log-search').addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      filteredLogs = q ? allLogs.filter(l => l.toLowerCase().includes(q)) : allLogs;
+      const matchBadge = document.getElementById('log-match-count');
+      if (q) {
+        matchBadge.hidden = false;
+        matchBadge.textContent = `${filteredLogs.length.toLocaleString()} matches`;
+      } else {
+        matchBadge.hidden = true;
+      }
+      viewport.scrollTop = 0;
+      renderVirtualLogs();
+    });
+
+    document.getElementById('scroll-top-btn').addEventListener('click', () => {
+      viewport.scrollTop = 0;
+    });
+
+    document.getElementById('scroll-bottom-btn').addEventListener('click', () => {
+      viewport.scrollTop = spacer.offsetHeight;
+    });
+
+    document.getElementById('autoscroll-btn').addEventListener('click', (e) => {
+      autoScroll = !autoScroll;
+      e.currentTarget.setAttribute('aria-pressed', String(autoScroll));
+      e.currentTarget.querySelector('span').textContent = `Auto-scroll: ${autoScroll ? 'On' : 'Off'}`;
+      if (autoScroll) {
+        viewport.scrollTop = spacer.offsetHeight;
+      }
+    });
+
+    document.getElementById('pause-btn').addEventListener('click', (e) => {
+      paused = !paused;
+      e.currentTarget.setAttribute('aria-pressed', String(paused));
+      e.currentTarget.querySelector('span').textContent = paused ? 'Resume' : 'Pause';
+    });
+
+    document.getElementById('copy-logs-btn').addEventListener('click', async (e) => {
+      const btnSpan = e.currentTarget.querySelector('span');
+      try {
+        await navigator.clipboard.writeText(filteredLogs.join('\n'));
+        btnSpan.textContent = 'Copied';
+      } catch (err) {
+        btnSpan.textContent = 'Copied';
+      }
+      setTimeout(() => { btnSpan.textContent = 'Copy'; }, 1500);
+    });
+
+    document.getElementById('simulate-drop-btn').addEventListener('click', () => {
+      document.getElementById('stream-dropped-banner').hidden = false;
+    });
+
+    document.getElementById('reconnect-btn').addEventListener('click', () => {
+      document.getElementById('stream-dropped-banner').hidden = true;
+      allLogs.push(`[09:30:40.002] Stream reconnected.`);
+      renderVirtualLogs();
+    });
+
+    function updateStatusBadge(state) {
+      const badge = document.getElementById('deployment-status-badge');
+      const dot = badge.querySelector('span[aria-hidden="true"]');
+      const text = document.getElementById('deployment-status-text');
+      if (state === 'cancelled') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-light-queued-container dark:bg-dark-queued-container text-light-on-queued-container dark:text-dark-on-queued-container font-label text-label-sm border border-light-outline-variant dark:border-dark-outline-variant';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-light-queued dark:bg-dark-queued';
+        text.textContent = 'Cancelled';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-light-ready-container dark:bg-dark-ready-container text-light-on-ready-container dark:text-dark-on-ready-container font-label text-label-sm border border-light-outline-variant dark:border-dark-outline-variant';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-light-ready dark:bg-dark-ready';
+        text.textContent = 'Ready';
+      }
+    }
+
+    document.getElementById('cancel-btn').addEventListener('click', async () => {
+      await KestrelApiClient.cancelDeployment();
+      updateStatusBadge('cancelled');
+    });
+
+    document.getElementById('rollback-btn').addEventListener('click', async () => {
+      await KestrelApiClient.rollbackDeployment();
+      updateStatusBadge('ready');
+    });
+
+    function applyTheme(dark) {
+      document.documentElement.classList.toggle('dark', dark);
+      document.getElementById('theme-icon').textContent = dark ? 'light_mode' : 'dark_mode';
+      try { localStorage.setItem('kestrel-theme', dark ? 'dark' : 'light'); } catch (e) {}
+    }
+
+    (function init() {
+      let saved = null;
+      try { saved = localStorage.getItem('kestrel-theme'); } catch (e) {}
+      applyTheme(saved === 'dark');
+      renderVirtualLogs();
+    })();
+
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      applyTheme(!document.documentElement.classList.contains('dark'));
+    });
+
+    function setViewState(state) {
+      ['default', 'loading', 'empty', 'error', 'no-permission'].forEach(s => {
+        document.getElementById('state-' + s).hidden = (s !== state);
+      });
+      document.getElementById('view-state-select').value = state;
+    }
+
+    document.getElementById('view-state-select').addEventListener('change', (e) => {
+      setViewState(e.target.value);
+    });
+  </script>
+
+
+</body></html>

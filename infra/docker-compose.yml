@@ -1,0 +1,194 @@
+# Kertex Production Docker Compose
+# Usage: docker compose --env-file ../.env -f infra/docker-compose.yml up -d --build
+#
+# Network isolation:
+#   - edge:     public ingress/egress (caddy only)
+#   - internal: isolated bridge network (internal: true) for api, worker, dashboard, postgres, redis
+#
+# Security guarantees:
+#   - Only Caddy publishes host ports (80 and 443).
+#   - API never receives the Docker socket.
+#   - Postgres and Redis have no published ports and sit on `internal` only.
+#   - Worker mounts /var/run/docker.sock solely to spawn isolated build containers on KERTEX_BUILD_NETWORK.
+
+services:
+  caddy:
+    build:
+      context: ./caddy
+      dockerfile: Dockerfile
+      args:
+        DNS_PROVIDER: ${DNS_PROVIDER:-cloudflare}
+    container_name: kertex-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-app.example.com}
+      SITES_DOMAIN: ${SITES_DOMAIN:-example-sites.com}
+      DNS_API_TOKEN: ${DNS_API_TOKEN:?DNS_API_TOKEN is required for wildcard TLS}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@example.com}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${KERTEX_SITES_ROOT:-/srv/sites}:/srv/sites:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - edge
+      - internal
+    depends_on:
+      - api
+      - dashboard
+    healthcheck:
+      test: ["CMD", "caddy", "version"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  dashboard:
+    build:
+      context: ..
+      dockerfile: infra/dashboard/Dockerfile
+    container_name: kertex-dashboard
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      NEXT_PUBLIC_API_URL: https://${APP_DOMAIN:-app.example.com}
+    networks:
+      - internal
+    depends_on:
+      - api
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/api/Dockerfile
+    container_name: kertex-api
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-kertex}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-kertex}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      KERTEX_QUEUE_MODE: ${KERTEX_QUEUE_MODE:-redis}
+      KERTEX_UPLOADS_DIR: /srv/uploads
+      APP_DOMAIN: https://${APP_DOMAIN:-app.example.com}
+      SITES_DOMAIN: ${SITES_DOMAIN:-example-sites.com}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY (32-byte base64) must be set}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_APP_CLIENT_ID: ${GITHUB_APP_CLIENT_ID:-}
+      GITHUB_APP_CLIENT_SECRET: ${GITHUB_APP_CLIENT_SECRET:-}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+      GITHUB_PRIVATE_KEY_PATH: ${GITHUB_PRIVATE_KEY_PATH:-}
+      GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:-https://${APP_DOMAIN:-app.example.com}/api/auth/github/callback}
+      KERTEX_INVITE_ONLY: ${KERTEX_INVITE_ONLY:-false}
+    volumes:
+      - uploads:/srv/uploads
+    # Optional: mount your GitHub App private key read-only if using GitHub App auth
+    #   - /etc/kertex/github-app.pem:/run/secrets/github-app.pem:ro
+    networks:
+      - internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health >/dev/null 2>&1 || nc -z 127.0.0.1 8080"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  worker:
+    build:
+      context: ..
+      dockerfile: infra/worker/Dockerfile
+    container_name: kertex-worker
+    restart: unless-stopped
+    environment:
+      KERTEX_MODE: daemon
+      KERTEX_QUEUE_MODE: ${KERTEX_QUEUE_MODE:-redis}
+      KERTEX_SITES_ROOT: /srv/sites
+      KERTEX_UPLOADS_DIR: /srv/uploads
+      KERTEX_BUILD_IMAGE: ${KERTEX_BUILD_IMAGE:-kertex-builder:latest}
+      KERTEX_BUILD_NETWORK: ${KERTEX_BUILD_NETWORK:-kertex-build-net}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-kertex}
+      POSTGRES_USER: ${POSTGRES_USER:-kertex}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY (32-byte base64) must be set}
+    volumes:
+      - ${KERTEX_SITES_ROOT:-/srv/sites}:/srv/sites
+      - uploads:/srv/uploads:ro
+      # Docker socket is mounted ONLY on worker so it can run isolated build containers.
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: kertex-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-kertex}
+      POSTGRES_USER: ${POSTGRES_USER:-kertex}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kertex} -d ${POSTGRES_DB:-kertex}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    container_name: kertex-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - redis_data:/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+networks:
+  edge:
+    driver: bridge
+  internal:
+    driver: bridge
+    internal: true
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres_data:
+  redis_data:
+  uploads:

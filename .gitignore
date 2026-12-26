@@ -1,0 +1,26 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+.vercel/
+
+# Build outputs
+target/
+dist/
+build/
+out/
+node_modules/
+.next/
+
+# Local sites & temp workspaces
+_sites/
+_releases/
+_workspaces/
+*.log
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

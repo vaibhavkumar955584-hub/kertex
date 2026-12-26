@@ -1,0 +1,32 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:kertex_dev;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+kertex:
+  app-domain: http://localhost:3000
+  sites-domain: localhost:8088
+  # 32-byte base64 key strictly for local dev profile (override ENCRYPTION_KEY in production)
+  encryption-key: ${ENCRYPTION_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+  github-webhook-secret: ${GITHUB_WEBHOOK_SECRET:dev-webhook-secret}
+  dev-auth-enabled: true
+  dev-user-login: local-dev
+  dev-user-email: dev@kertex.local
+  invite-only: false
+  queue-mode: memory
+  uploads-dir: ./_uploads
+  github-app-id: ""
+  github-client-id: ""
+  github-client-secret: ""
+  github-private-key-path: ""
+  github-callback-url: http://localhost:8080/api/auth/github/callback
+  session-secret: dev-session-secret-change-in-production
