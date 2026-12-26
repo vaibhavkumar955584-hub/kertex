@@ -8,6 +8,14 @@ import type {
   PreDeployWarning,
 } from "@/lib/types";
 import {
+  fetchGitHubRepo,
+  fetchRepoTree,
+  normalizeExternalHttpsUrl,
+  resolveSitePreview,
+  splitRepoFullName,
+  type SitePreviewResolution,
+} from "@/lib/worker-engine";
+import {
   apiError,
   formatRelativeTime,
   handleRouteError,
@@ -44,8 +52,10 @@ export async function GET(
              pc.deployment_id AS current_deployment_id,
              ld.id AS latest_deployment_id,
              ld.status AS latest_status,
+             ld.branch AS latest_branch,
              ld.commit_sha AS latest_commit_sha,
              ld.commit_message AS latest_commit_message,
+             ld.preview_url AS latest_preview_url,
              ld.warnings_json AS latest_warnings_json,
              ld.diagnosis_json AS latest_diagnosis_json,
              ld.finished_at AS latest_finished_at,
@@ -53,7 +63,7 @@ export async function GET(
       FROM projects p
       LEFT JOIN project_current pc ON pc.project_id = p.id
       LEFT JOIN LATERAL (
-        SELECT id, status, commit_sha, commit_message, warnings_json, diagnosis_json, finished_at, created_at
+        SELECT id, status, branch, commit_sha, commit_message, preview_url, warnings_json, diagnosis_json, finished_at, created_at
         FROM deployments d
         WHERE d.project_id = p.id
         ORDER BY d.seq DESC
@@ -68,6 +78,10 @@ export async function GET(
     }
 
     const row = rows[0];
+    const repoFullName = String(row.repo_full_name);
+    const defaultBranch = String(row.default_branch ?? "main");
+    const branch = String(row.latest_branch ?? defaultBranch);
+    const outputDir = String(row.output_dir ?? "dist");
     const latestDeploymentId = row.latest_deployment_id
       ? String(row.latest_deployment_id)
       : row.current_deployment_id
@@ -94,17 +108,61 @@ export async function GET(
           : "QUEUED"
     ) as DeploymentStatus;
 
+    // Resolve live preview URL or static raw preview from DB, falling back to live GitHub lookup
+    // so existing deployed projects work immediately without requiring a redeploy.
+    let preview: SitePreviewResolution = {
+      previewMode: "NONE",
+      externalUrl: null,
+      staticRoot: null,
+    };
+
+    const storedExternal = normalizeExternalHttpsUrl(
+      row.latest_preview_url ? String(row.latest_preview_url) : null,
+    );
+
+    if (storedExternal) {
+      preview = {
+        previewMode: "EXTERNAL_LIVE",
+        externalUrl: storedExternal,
+        staticRoot: null,
+      };
+    } else {
+      const parts = splitRepoFullName(repoFullName);
+      if (parts) {
+        try {
+          const [repoRes, treeRes] = await Promise.all([
+            fetchGitHubRepo(repoFullName),
+            fetchRepoTree(parts.owner, parts.repo, branch),
+          ]);
+          const repoMeta = repoRes.ok ? repoRes.data : null;
+          const treePaths = new Set<string>(
+            treeRes.ok
+              ? treeRes.tree.filter((e) => e.type === "blob").map((e) => e.path)
+              : [],
+          );
+          preview = resolveSitePreview(repoMeta, treePaths, parts.owner, parts.repo, outputDir);
+        } catch {
+          preview = { previewMode: "NONE", externalUrl: null, staticRoot: null };
+        }
+      }
+    }
+
+    const staticEntryUrl =
+      preview.previewMode === "STATIC_RAW"
+        ? `/api/sites/${encodeURIComponent(String(row.slug))}/raw/index.html`
+        : null;
+
     // Return ONLY safe public fields — never env vars, encrypted values, tokens, or emails.
     return NextResponse.json({
       name: String(row.name ?? row.slug),
       slug: String(row.slug),
-      repoFullName: String(row.repo_full_name),
-      defaultBranch: String(row.default_branch ?? "main"),
+      repoFullName,
+      defaultBranch,
       framework: String(row.framework ?? "VITE") as FrameworkType,
       packageManager: String(row.package_manager ?? "NPM") as PackageManager,
       rootDir: String(row.root_dir ?? "."),
       buildCommand: row.build_cmd != null ? String(row.build_cmd) : "",
-      outputDir: String(row.output_dir ?? "dist"),
+      outputDir,
       nodeVersion: String(row.node_version ?? "22.x"),
       latestStatus,
       latestCommitSha: row.latest_commit_sha ? String(row.latest_commit_sha).slice(0, 7) : "HEAD",
@@ -116,6 +174,10 @@ export async function GET(
       diagnosis,
       warnings,
       logCount,
+      previewMode: preview.previewMode,
+      externalUrl: preview.externalUrl,
+      staticRoot: preview.staticRoot,
+      staticEntryUrl,
     });
   } catch (err) {
     return handleRouteError(err, "Failed to load public site details");

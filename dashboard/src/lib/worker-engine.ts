@@ -23,6 +23,74 @@ export interface GitHubRepoMeta {
   updated_at?: string;
   description?: string | null;
   language?: string | null;
+  homepage?: string | null;
+  has_pages?: boolean;
+}
+
+export type PreviewMode = "EXTERNAL_LIVE" | "STATIC_RAW" | "NONE";
+
+export interface SitePreviewResolution {
+  previewMode: PreviewMode;
+  externalUrl: string | null;
+  staticRoot: string | null;
+}
+
+export function normalizeExternalHttpsUrl(raw?: string | null): string | null {
+  if (!raw || typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "https:") return null;
+    if (parsed.hostname.toLowerCase() === "kertex.vercel.app") return null;
+    if (parsed.hostname.toLowerCase().endsWith(".kertex.app")) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+export function resolveSitePreview(
+  repoMeta: Pick<GitHubRepoMeta, "homepage" | "has_pages"> | null,
+  treePaths: Set<string>,
+  owner: string,
+  repo: string,
+  outputDir: string,
+): SitePreviewResolution {
+  const homepageUrl = normalizeExternalHttpsUrl(repoMeta?.homepage);
+  if (homepageUrl) {
+    return { previewMode: "EXTERNAL_LIVE", externalUrl: homepageUrl, staticRoot: null };
+  }
+
+  if (repoMeta?.has_pages) {
+    return {
+      previewMode: "EXTERNAL_LIVE",
+      externalUrl: `https://${owner}.github.io/${repo}/`,
+      staticRoot: null,
+    };
+  }
+
+  const normOut = normalizeRelDir(outputDir || "dist");
+  const candidates = [
+    normOut === "." ? "index.html" : `${normOut}/index.html`,
+    "dist/index.html",
+    "build/index.html",
+    "out/index.html",
+    "index.html",
+  ];
+
+  const seen = new Set<string>();
+  for (const candidate of candidates) {
+    if (seen.has(candidate)) continue;
+    seen.add(candidate);
+    if (treePaths.has(candidate)) {
+      const staticRoot = candidate === "index.html" ? "" : candidate.slice(0, -"/index.html".length);
+      return { previewMode: "STATIC_RAW", externalUrl: null, staticRoot };
+    }
+  }
+
+  return { previewMode: "NONE", externalUrl: null, staticRoot: null };
 }
 
 export interface GitHubTreeEntry {
@@ -1297,17 +1365,29 @@ export async function runDeployment(deploymentId: string): Promise<void> {
 
   const sitesDomain = process.env.SITES_DOMAIN?.trim().replace(/^\.+|\.+$/g, "");
   const liveUrl = sitesDomain ? `https://${slug}.${sitesDomain}` : `/sites/${slug}`;
+  const preview = resolveSitePreview(repoRes.data, exactPaths, parts.owner, parts.repo, outputDir);
+  const storedPreviewUrl = preview.previewMode === "EXTERNAL_LIVE" && preview.externalUrl
+    ? preview.externalUrl
+    : liveUrl;
   const releasePath = `/releases/${slug}/${deploymentId.slice(0, 8)}`;
   const durationMs = Math.max(250, Date.now() - startMs);
 
   await appendLog(`Publishing static artifacts to ${releasePath}`);
+
+  if (preview.previewMode === "EXTERNAL_LIVE" && preview.externalUrl) {
+    await appendLog(`Detected live preview URL: ${preview.externalUrl}`);
+  } else if (preview.previewMode === "STATIC_RAW") {
+    await appendLog(
+      `Detected static entry '${preview.staticRoot ? `${preview.staticRoot}/index.html` : "index.html"}' for live raw preview.`,
+    );
+  }
 
   // Update deployment -> READY
   await sql`
     UPDATE deployments
     SET status = 'READY',
         release_path = ${releasePath},
-        preview_url = ${liveUrl},
+        preview_url = ${storedPreviewUrl},
         warnings_json = ${JSON.stringify(warnings)},
         diagnosis_json = NULL,
         duration_ms = ${durationMs},

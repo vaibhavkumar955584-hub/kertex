@@ -238,12 +238,11 @@ export function mapDeploymentRow(
     durationSeconds: durationMs != null ? Math.max(1, Math.round(durationMs / 1000)) : undefined,
     liveUrl: (() => {
       const slug = row.project_slug ? String(row.project_slug) : "";
-      const rawPreview = row.preview_url ? String(row.preview_url) : "";
-      const sitesDomain = process.env.SITES_DOMAIN?.trim();
-      if (rawPreview && (sitesDomain || !rawPreview.endsWith(".kertex.app"))) {
-        return rawPreview;
+      if (slug && isLive) {
+        return getLiveUrlForProject(slug);
       }
-      if (slug && (isLive || rawPreview)) {
+      const rawPreview = row.preview_url ? String(row.preview_url) : "";
+      if (slug && rawPreview) {
         return getLiveUrlForProject(slug);
       }
       return null;
