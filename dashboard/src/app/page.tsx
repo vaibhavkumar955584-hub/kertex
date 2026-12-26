@@ -328,7 +328,11 @@ export default function LandingPage() {
 
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-fg-muted md:px-6">
-          <span className="font-medium text-fg">Kertex</span>
+          <div className="flex items-center gap-3">
+            <span className="font-medium text-fg">Kertex</span>
+            <span>·</span>
+            <span>First project free · GitHub login for more</span>
+          </div>
           <div className="flex items-center gap-4">
             <Link href="/projects" className="transition-colors hover:text-fg">
               Projects
@@ -338,6 +342,12 @@ export default function LandingPage() {
             </Link>
             <Link href="/settings/tokens" className="transition-colors hover:text-fg">
               Tokens
+            </Link>
+            <Link href="/privacy" className="transition-colors hover:text-fg">
+              Privacy
+            </Link>
+            <Link href="/terms" className="transition-colors hover:text-fg">
+              Terms
             </Link>
           </div>
         </div>
