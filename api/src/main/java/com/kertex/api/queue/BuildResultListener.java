@@ -46,6 +46,9 @@ public class BuildResultListener {
         Instant now = Instant.now();
         deployment.setStatus(event.status());
         deployment.setErrorCode(event.errorCode());
+        if (event.diagnosisJson() != null && !event.diagnosisJson().isBlank()) {
+            deployment.setDiagnosisJson(event.diagnosisJson());
+        }
         if (event.commitSha() != null && !event.commitSha().isBlank()) {
             deployment.setCommitSha(event.commitSha());
         }

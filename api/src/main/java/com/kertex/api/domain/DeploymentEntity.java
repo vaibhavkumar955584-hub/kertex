@@ -46,6 +46,9 @@ public class DeploymentEntity {
     @Column(name = "warnings_json", columnDefinition = "TEXT")
     private String warningsJson;
 
+    @Column(name = "diagnosis_json", columnDefinition = "TEXT")
+    private String diagnosisJson;
+
     @Column(name = "release_path", length = 500)
     private String releasePath;
 
@@ -86,6 +89,8 @@ public class DeploymentEntity {
     public void setErrorCode(String errorCode) { this.errorCode = errorCode; }
     public String getWarningsJson() { return warningsJson; }
     public void setWarningsJson(String warningsJson) { this.warningsJson = warningsJson; }
+    public String getDiagnosisJson() { return diagnosisJson; }
+    public void setDiagnosisJson(String diagnosisJson) { this.diagnosisJson = diagnosisJson; }
     public String getReleasePath() { return releasePath; }
     public void setReleasePath(String releasePath) { this.releasePath = releasePath; }
     public String getPreviewUrl() { return previewUrl; }

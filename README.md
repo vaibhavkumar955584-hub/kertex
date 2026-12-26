@@ -2,7 +2,33 @@
 
 > **Deploy your frontend, and if it fails, understand why.**
 
+[![CI](https://github.com/vaibh/Kertex/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+
 A self-hosted, Vercel-like frontend deployment platform built for students, indie developers, and small teams.
+
+## What's Live on Vercel vs. Self-Hosted VPS
+
+| Capability | Vercel Preview (`kertex.vercel.app`) | Self-Hosted VPS (`infra/docker-compose.yml`) |
+| --- | --- | --- |
+| **Frontend Dashboard** | Live (Next.js 15 + Neon Postgres) | Live (internal container behind Caddy TLS) |
+| **Control Plane API** | Next.js `dashboard/src/app/api/**` routes (kept online until cutover) | Spring Boot 3 API (`api/`, internal, no Docker socket) |
+| **Build Execution** | Lightweight raw static preview (sandboxed iframe + strict CSP, no `allow-same-origin`) | Full isolated Docker build runner (`worker/`, `kertex-builder`, `kertex-build-net`) |
+| **Queue & Live Logs** | Serverless request/response | Redis 7 Streams (`kertex:builds`, `kertex:results`, SSE log streaming) |
+| **Wildcard HTTPS & Atomic Publish** | Preview proxy route | Caddy (`xcaddy` DNS-01) serving `/srv/sites/{slug}/current` |
+| **Backups & Monitoring** | Managed by Neon | `backup-db.sh`, `restore-db.sh`, `health-check.sh` |
+
+See [data-migration-plan.md](infra/docs/data-migration-plan.md) for the zero-loss cutover plan from Neon Postgres to self-hosted PostgreSQL.
+
+## Phase 0–5 Status
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| **Phase 0** | Architecture, repo layout, shared `common/` enums & `QueueContract` | Complete |
+| **Phase 1** | Security hardening (CSRF double-submit, rate limiting, cross-user isolation, sandboxed raw serving, fail-closed `ENCRYPTION_KEY`, `DOCKER-USER` iptables isolation) | Complete |
+| **Phase 2** | Control plane API, Flyway migrations (`V1`–`V3`), Redis Streams wiring, Neon → VPS migration runbook | Complete |
+| **Phase 3** | GitHub App OAuth, signed webhook idempotency, monotonic `project_current` & pinned rollback | Complete |
+| **Phase 4** | Deterministic 10-rule `ErrorExplainer`, secret-redacted AI-Agent Fix Prompt, Dashboard UI | Complete |
+| **Phase 5** | `kertex` CLI + safe zip upload, GitHub Actions CI (`.github/workflows/ci.yml`), VPS ops scripts & docs | Complete |
 
 ## Architecture
 

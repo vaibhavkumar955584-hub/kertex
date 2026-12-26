@@ -33,6 +33,10 @@ public final class ErrorExplainer {
             "error TS\\d{4}:|SyntaxError:|Transform failed with \\d+ error",
             Pattern.CASE_INSENSITIVE
     );
+    private static final Pattern NEXT_EXPORT_MISSING = Pattern.compile(
+            "output:\\s*['\"]export['\"]|next export.*removed|removed in favor of.*output:\\s*export|static export is not enabled",
+            Pattern.CASE_INSENSITIVE
+    );
 
     private ErrorExplainer() {}
 
@@ -63,6 +67,19 @@ public final class ErrorExplainer {
                     lines.length > 0 ? lines.length : null,
                     lines.length > 0 ? lines[lines.length - 1] : null,
                     null
+            );
+        }
+
+        if ("NEXT_EXPORT_MISSING".equals(errorCode) || NEXT_EXPORT_MISSING.matcher(safeLog).find()) {
+            Match match = firstMatch(lines, NEXT_EXPORT_MISSING.pattern());
+            return new ErrorDiagnosis(
+                    "NEXT_EXPORT_MISSING",
+                    "Next.js static export (`output: 'export'`) is not enabled",
+                    "Kertex hosts static frontends, and this Next.js project is not configured to generate a static `out/` folder.",
+                    "Add `output: 'export'` to your `next.config.js` / `next.config.mjs` (and set `images: { unoptimized: true }` if you use `next/image`), then push and redeploy.",
+                    match.lineNumber(),
+                    match.line(),
+                    new ErrorDiagnosis.QuickFixAction("Switch output folder to `out`", "output_dir", "out")
             );
         }
 
