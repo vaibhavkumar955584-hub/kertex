@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, Clock, RotateCcw, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, Copy, ExternalLink, RotateCcw, XCircle } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorExplainerCard } from "@/components/ErrorExplainerCard";
 import { LogViewer } from "@/components/LogViewer";
@@ -178,6 +178,49 @@ export default function DeploymentDetailPage() {
               >
                 {toast}
               </div>
+            )}
+
+            {/* Live Link Banner when READY */}
+            {deployment.status === "READY" && (
+              <section className="flex flex-col justify-between gap-3 rounded border border-ready bg-ready-soft p-4 sm:flex-row sm:items-center">
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-ready" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-ready-soft-fg">
+                      Deployment is Ready
+                    </p>
+                    <p className="mt-0.5 truncate font-mono text-xs text-ready-soft-fg">
+                      {`https://${deployment.projectSlug}.kertex.app`}
+                    </p>
+                    <p className="mt-1 text-[11px] text-ready-soft-fg/80">
+                      Checks passed and release recorded. To serve this URL publicly, run the Kertex Docker worker + Caddy on your VPS.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = `https://${deployment.projectSlug}.kertex.app`;
+                      navigator.clipboard?.writeText(url);
+                      showToast(`Copied ${url}`);
+                    }}
+                    className="inline-flex h-9 items-center gap-1.5 rounded border border-ready bg-surface px-3 text-xs font-medium text-fg hover:bg-surface-muted"
+                  >
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Copy link</span>
+                  </button>
+                  <a
+                    href={`https://${deployment.projectSlug}.kertex.app`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-9 items-center gap-1.5 rounded bg-ready px-3.5 text-xs font-medium text-white hover:opacity-90"
+                  >
+                    <span>Visit</span>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                </div>
+              </section>
             )}
 
             {/* Timeline */}

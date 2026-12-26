@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, GitBranch, Lock, Plus, Rocket, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronUp, GitBranch, Lock, Plus, Rocket, Search, Trash2 } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { PreDeployWarningsCard } from "@/components/PreDeployWarningsCard";
 import { apiClient } from "@/lib/api-client";
@@ -28,6 +28,7 @@ export default function NewProjectPage() {
   const [nodeVersion, setNodeVersion] = useState("22.x");
   const [autoDeploy, setAutoDeploy] = useState(true);
   const [envVars, setEnvVars] = useState<{ key: string; value: string }[]>([]);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -145,58 +146,99 @@ export default function NewProjectPage() {
             <span>Back to projects</span>
           </Link>
           <h1 className="text-2xl font-semibold tracking-tight text-fg">
-            Create new project
+            Deploy a GitHub repository
           </h1>
           <p className="text-sm text-fg-muted">
-            Import any public GitHub repository, configure build overrides, and deploy directly to Neon-backed infrastructure.
+            Paste your repository URL and click Deploy. We auto-detect the framework, check for build traps, and return your deployment result.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-          {/* 1. Real GitHub Repo Input & Lookup */}
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+          {/* Simple 1-step repo input + Deploy */}
+          <section className="overflow-hidden rounded border border-border bg-surface p-5">
+            <div className="flex flex-col gap-3">
+              <label htmlFor="manualRepo" className="text-sm font-medium text-fg">
+                GitHub repository
+              </label>
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <input
+                  id="manualRepo"
+                  type="text"
+                  value={manualRepo}
+                  onChange={(e) => handleManualRepoChange(e.target.value)}
+                  placeholder="https://github.com/owner/repo or vitejs/vite"
+                  autoFocus
+                  className="h-11 flex-1 rounded border border-border bg-bg px-3.5 font-mono text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent"
+                />
+                <button
+                  type="submit"
+                  disabled={submitting || !activeRepoFullName}
+                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded bg-accent px-6 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-60"
+                >
+                  <Rocket className="h-4 w-4" aria-hidden="true" />
+                  <span>{submitting ? "Deploying..." : "Deploy"}</span>
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
+                <span className="font-mono">
+                  {activeRepoFullName
+                    ? `Preview slug: ${slug || "project"}.kertex.app · branch: ${defaultBranch || "main"}`
+                    : "Supports Vite, Astro, CRA, Angular, Next.js static export, and plain HTML"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowAdvanced((v) => !v)}
+                  className="inline-flex items-center gap-1 font-medium text-fg hover:text-accent"
+                >
+                  <span>{showAdvanced ? "Hide" : "Show"} advanced settings</span>
+                  {showAdvanced ? (
+                    <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {error && (
+            <div
+              role="alert"
+              className="rounded border border-failed bg-failed-soft px-4 py-3 text-sm text-failed-soft-fg"
+            >
+              {error}
+            </div>
+          )}
+
+          {showAdvanced && (
+          <>
+          {/* Optional GitHub username lookup & branch */}
           <section className="overflow-hidden rounded border border-border bg-surface">
             <div className="border-b border-border bg-surface-muted px-4 py-3">
-              <h2 className="text-[15px] font-semibold text-fg">1. Choose GitHub repository</h2>
+              <h2 className="text-[15px] font-semibold text-fg">Branch &amp; GitHub lookup</h2>
             </div>
 
             <div className="flex flex-col gap-4 p-4">
-              {/* Direct owner/repo input */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="flex flex-col gap-1.5 sm:col-span-2">
-                  <label htmlFor="manualRepo" className="text-xs font-medium text-fg">
-                    Repository (owner/repo or GitHub URL)
-                  </label>
-                  <input
-                    id="manualRepo"
-                    type="text"
-                    value={manualRepo}
-                    onChange={(e) => handleManualRepoChange(e.target.value)}
-                    placeholder="e.g. vitejs/vite or vercel/next.js"
-                    className="h-9 rounded border border-border bg-bg px-3 font-mono text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent"
+              <div className="flex flex-col gap-1.5 sm:max-w-xs">
+                <label htmlFor="defaultBranch" className="text-xs font-medium text-fg">
+                  Branch
+                </label>
+                <div className="relative flex items-center">
+                  <GitBranch
+                    className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-fg-muted"
+                    aria-hidden="true"
                   />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="defaultBranch" className="text-xs font-medium text-fg">
-                    Branch
-                  </label>
-                  <div className="relative flex items-center">
-                    <GitBranch
-                      className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-fg-muted"
-                      aria-hidden="true"
-                    />
-                    <input
-                      id="defaultBranch"
-                      type="text"
-                      value={defaultBranch}
-                      onChange={(e) => setDefaultBranch(e.target.value)}
-                      placeholder="main"
-                      className="h-9 w-full rounded border border-border bg-bg pl-8 pr-3 font-mono text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
-                    />
-                  </div>
+                  <input
+                    id="defaultBranch"
+                    type="text"
+                    value={defaultBranch}
+                    onChange={(e) => setDefaultBranch(e.target.value)}
+                    placeholder="main"
+                    className="h-9 w-full rounded border border-border bg-bg pl-8 pr-3 font-mono text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+                  />
                 </div>
               </div>
 
-              {/* Optional GitHub username lookup */}
               <div className="border-t border-border pt-4">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <div className="relative flex-1">
@@ -463,38 +505,8 @@ export default function NewProjectPage() {
             </div>
           </section>
 
-          {error && (
-            <div
-              role="alert"
-              className="rounded border border-failed bg-failed-soft px-4 py-3 text-sm text-failed-soft-fg"
-            >
-              {error}
-            </div>
+          </>
           )}
-
-          <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-bg/85 px-4 py-3 backdrop-blur-md md:-mx-6 md:px-6">
-            <span className="truncate font-mono text-xs text-fg-muted">
-              {activeRepoFullName
-                ? `${activeRepoFullName} → ${slug || "project"}.kertex.app`
-                : "Enter a GitHub repository (owner/repo)"}
-            </span>
-            <div className="flex items-center gap-3">
-              <Link
-                href="/projects"
-                className="inline-flex h-10 items-center rounded border border-border bg-surface px-4 text-sm font-medium text-fg hover:bg-surface-muted"
-              >
-                Cancel
-              </Link>
-              <button
-                type="submit"
-                disabled={submitting || !activeRepoFullName}
-                className="inline-flex h-10 items-center gap-2 rounded bg-accent px-5 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-60"
-              >
-                <Rocket className="h-4 w-4" aria-hidden="true" />
-                <span>{submitting ? "Deploying..." : "Deploy"}</span>
-              </button>
-            </div>
-          </div>
         </form>
       </main>
     </div>
