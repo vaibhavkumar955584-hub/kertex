@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AlertCircle, ArrowRight, FolderGit2 } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
+import { Logo3D } from "@/components/Logo3D";
 import { TiltCard3D } from "@/components/TiltCard3D";
 
 export default function LandingPage() {
@@ -19,6 +20,10 @@ export default function LandingPage() {
           {/* Asymmetric Hero */}
           <section className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
             <div className="animate-fade-up flex min-w-0 flex-col gap-5 lg:col-span-7">
+              <div className="flex items-center">
+                <Logo3D size={84} />
+              </div>
+
               <h1 className="text-balance text-[30px] font-semibold leading-[38px] tracking-tight text-fg md:text-[40px] md:leading-[48px]">
                 Deploy your frontend, and if it fails, understand why.
               </h1>
