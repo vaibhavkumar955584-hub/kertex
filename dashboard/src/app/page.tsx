@@ -113,8 +113,8 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="animate-fade-up delay-150 flex items-center justify-center py-2 lg:col-span-5 lg:justify-end lg:pr-6">
-              <Logo3D size={212} />
+            <div className="animate-fade-up delay-150 flex items-center justify-center py-2 lg:col-span-5 lg:justify-end">
+              <Logo3D size={340} className="w-[220px] sm:w-[270px] lg:w-[340px]" />
             </div>
           </section>
 
