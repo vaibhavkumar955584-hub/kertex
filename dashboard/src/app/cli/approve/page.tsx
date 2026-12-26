@@ -10,14 +10,31 @@ import type { DeviceAuthInfo } from "@/lib/types";
 
 function CliApproveInner() {
   const searchParams = useSearchParams();
-  const initialCode = searchParams.get("code") ?? "KTX-4821";
+  const initialCode = searchParams.get("code")?.trim() ?? "";
+  const [codeInput, setCodeInput] = useState(initialCode);
   const [info, setInfo] = useState<DeviceAuthInfo | null>(null);
   const [status, setStatus] = useState<"idle" | "approved" | "denied">("idle");
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    apiClient.getDeviceAuth(initialCode).then(setInfo);
+    if (!initialCode) return;
+    apiClient.getDeviceAuth(initialCode).then(setInfo).catch(() => setInfo(null));
   }, [initialCode]);
+
+  const handleLoadCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = codeInput.trim().toUpperCase();
+    if (!cleaned) return;
+    setSubmitting(true);
+    try {
+      const res = await apiClient.getDeviceAuth(cleaned);
+      setInfo(res);
+    } catch {
+      setInfo(null);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleDecision = async (approved: boolean) => {
     if (!info) return;
@@ -74,16 +91,37 @@ function CliApproveInner() {
                 Confirm that the code below matches what is shown in your terminal before granting access.
               </p>
 
-              <div className="rounded border border-border bg-bg py-4 text-center">
-                <span className="font-mono text-2xl font-semibold tracking-widest text-fg">
-                  {info?.userCode ?? initialCode}
-                </span>
-                {info && (
+              {!info ? (
+                <form onSubmit={handleLoadCode} className="flex flex-col gap-3">
+                  <label htmlFor="device-code" className="text-xs font-medium text-fg">
+                    Device code
+                  </label>
+                  <input
+                    id="device-code"
+                    type="text"
+                    value={codeInput}
+                    onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                    placeholder="e.g. ABCD-1234"
+                    className="h-10 rounded border border-border bg-bg px-3 font-mono text-sm tracking-widest text-fg placeholder:text-fg-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+                  />
+                  <button
+                    type="submit"
+                    disabled={submitting || !codeInput.trim()}
+                    className="h-10 rounded bg-accent text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-60"
+                  >
+                    Continue
+                  </button>
+                </form>
+              ) : (
+                <div className="rounded border border-border bg-bg py-4 text-center">
+                  <span className="font-mono text-2xl font-semibold tracking-widest text-fg">
+                    {info.userCode}
+                  </span>
                   <p className="mt-1.5 font-mono text-xs text-fg-muted">
                     {info.clientName} · {info.hostname} · expires in {info.expiresInMinutes}m
                   </p>
-                )}
-              </div>
+                </div>
+              )}
 
               {info && (
                 <div className="rounded border border-border bg-surface-muted p-3.5">

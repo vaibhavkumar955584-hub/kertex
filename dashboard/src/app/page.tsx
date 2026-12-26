@@ -1,13 +1,9 @@
 import Link from "next/link";
-import { AlertCircle, ArrowRight, Github } from "lucide-react";
+import { AlertCircle, ArrowRight, FolderGit2 } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { TiltCard3D } from "@/components/TiltCard3D";
-import { apiClient, isLiveApiMode } from "@/lib/api-client";
 
 export default function LandingPage() {
-  const loginUrl = apiClient.getLoginUrl();
-  const mockMode = !isLiveApiMode();
-
   return (
     <div className="flex min-h-screen flex-col">
       <AppHeader active="landing" />
@@ -32,29 +28,19 @@ export default function LandingPage() {
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                {mockMode ? (
-                  <Link
-                    href={loginUrl}
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded bg-accent px-5 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    <Github className="h-4 w-4" aria-hidden="true" />
-                    <span>Continue with GitHub</span>
-                  </Link>
-                ) : (
-                  <a
-                    href={loginUrl}
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded bg-accent px-5 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    <Github className="h-4 w-4" aria-hidden="true" />
-                    <span>Continue with GitHub</span>
-                  </a>
-                )}
+                <Link
+                  href="/projects"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded bg-accent px-5 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <FolderGit2 className="h-4 w-4" aria-hidden="true" />
+                  <span>Open Workspace</span>
+                </Link>
 
                 <Link
-                  href="/deployments/dpl_f92a7c1"
+                  href="/new"
                   className="inline-flex h-10 items-center justify-center gap-1.5 rounded border border-border bg-surface px-4 text-sm font-medium text-fg transition-colors hover:border-border-strong hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <span>See live Error Explainer demo</span>
+                  <span>Import a GitHub repo</span>
                   <ArrowRight className="h-4 w-4 text-fg-muted" aria-hidden="true" />
                 </Link>
               </div>
@@ -103,10 +89,10 @@ export default function LandingPage() {
 
                   <div className="tilt-depth-2 flex flex-wrap items-center justify-between gap-2 pt-0.5">
                     <Link
-                      href="/deployments/dpl_f92a7c1"
+                      href="/new"
                       className="inline-flex h-8 items-center rounded bg-accent px-3 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover"
                     >
-                      Set output dir to &ldquo;dist&rdquo;
+                      Try with your repo
                     </Link>
                     <span className="font-mono text-[11px] text-fg-muted">
                       Copy for AI Agent · .md · .json
