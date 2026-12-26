@@ -9,6 +9,7 @@ import {
   mapProjectRow,
   normalizeRepoFullName,
 } from "../_lib/helpers";
+import { getSessionUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -64,37 +65,22 @@ export async function GET() {
   }
 }
 
-function hasValidSessionCookie(req: NextRequest): boolean {
-  const token = req.cookies.get("kertex_session")?.value;
-  const secret = process.env.SESSION_SECRET?.trim() || process.env.ENCRYPTION_KEY?.trim();
-  if (!token || !secret) return false;
-  const parts = token.split(".");
-  if (parts.length !== 3) return false;
-  const [userId, expStr, sig] = parts;
-  const payload = `${userId}.${expStr}`;
-  const expected = crypto.createHmac("sha256", secret).update(payload).digest("hex");
-  const a = Buffer.from(expected, "utf8");
-  const b = Buffer.from(sig, "utf8");
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
-  const exp = Number(expStr);
-  return Number.isFinite(exp) && exp > Math.floor(Date.now() / 1000);
-}
-
 export async function POST(req: NextRequest) {
   try {
     await ensureSchema();
-    const user = await getAuthenticatedWorkspaceUser();
+    const sessionUser = await getSessionUser();
+    const user = sessionUser ?? (await getAuthenticatedWorkspaceUser());
     const sql = getDb();
 
-    // Free policy: 1st project deploy is free; additional projects require GitHub login.
-    if (!hasValidSessionCookie(req)) {
+    // Free policy: 1st project deploy is free; additional projects require Google or GitHub sign-in.
+    if (!sessionUser) {
       const countRows = (await sql`
         SELECT COUNT(*)::int AS cnt FROM projects WHERE user_id = ${user.id}::uuid
       `) as { cnt: number }[];
       if ((countRows[0]?.cnt ?? 0) >= 1) {
         return apiError(
           "GITHUB_LOGIN_REQUIRED",
-          "Your first project deploy is free. Sign in with GitHub to deploy more projects.",
+          "Your first project deploy is free. Sign in with Google or GitHub to deploy more projects.",
           401,
         );
       }

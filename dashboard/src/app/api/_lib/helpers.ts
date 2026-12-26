@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { ensureSchema, ensureWorkspaceUser, getDb, isUuid } from "@/lib/db";
+import { ensureSchema, ensureWorkspaceUser, getDb, isUuid, type WorkspaceUser } from "@/lib/db";
+import { getSessionUser } from "@/lib/session";
 import type {
   Deployment,
   DeploymentStage,
@@ -322,7 +323,9 @@ export async function getProjectEnvKeys(projectId: string): Promise<string[]> {
   return rows.map((r) => r.var_key);
 }
 
-export async function getAuthenticatedWorkspaceUser() {
+export async function getAuthenticatedWorkspaceUser(): Promise<WorkspaceUser> {
   await ensureSchema();
+  const sessionUser = await getSessionUser();
+  if (sessionUser) return sessionUser;
   return ensureWorkspaceUser();
 }

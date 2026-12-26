@@ -207,12 +207,12 @@ export default function NewProjectPage() {
               className="flex flex-wrap items-center justify-between gap-3 rounded border border-failed bg-failed-soft px-4 py-3 text-sm text-failed-soft-fg"
             >
               <span>{error}</span>
-              {error.toLowerCase().includes("sign in with github") && (
+              {error.toLowerCase().includes("sign in") && (
                 <a
-                  href="/api/auth/github"
+                  href="/login"
                   className="inline-flex h-8 shrink-0 items-center rounded bg-accent px-3 text-xs font-medium text-accent-fg hover:bg-accent-hover"
                 >
-                  Sign in with GitHub
+                  Sign in
                 </a>
               )}
             </div>
