@@ -9,11 +9,8 @@ let warnedMissingKey = false;
 function deriveKey(): Buffer {
   const raw = process.env.ENCRYPTION_KEY?.trim();
   if (!raw) {
-    if (process.env.NODE_ENV === "production" && !warnedMissingKey) {
-      warnedMissingKey = true;
-      console.warn(
-        "[kertex:crypto] ENCRYPTION_KEY is not set in production. Using deterministic SHA-256 fallback derived from DATABASE_URL/host — set a 32-byte ENCRYPTION_KEY immediately.",
-      );
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("ENCRYPTION_KEY must be configured in production");
     }
     const seed = process.env.DATABASE_URL || "kertex-local-dev-encryption-key";
     return crypto.createHash("sha256").update(seed).digest();

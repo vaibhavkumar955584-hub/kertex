@@ -71,9 +71,13 @@ public class AuthFilter extends OncePerRequestFilter {
         }
         for (Cookie cookie : cookies) {
             if (GitHubAppService.SESSION_COOKIE_NAME.equals(cookie.getName())) {
-                return gitHubAppService.verifySessionToken(cookie.getValue())
+                Optional<AuthContext> ctx = gitHubAppService.verifySessionToken(cookie.getValue())
                         .flatMap(userRepository::findById)
                         .map(AuthFilter::toContext);
+                if (ctx.isPresent()) {
+                    request.setAttribute(CsrfProtectionFilter.AUTH_VIA_COOKIE_ATTR, Boolean.TRUE);
+                }
+                return ctx;
             }
         }
         return Optional.empty();

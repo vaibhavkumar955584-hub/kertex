@@ -163,7 +163,9 @@ export async function GET(
 
     const treePaths = new Set<string>(
       treeRes.ok
-        ? treeRes.tree.filter((e) => e.type === "blob").map((e) => e.path)
+        ? treeRes.tree
+            .filter((e) => e.type === "blob" && e.mode !== "120000")
+            .map((e) => e.path)
         : [],
     );
 
@@ -213,7 +215,10 @@ export async function GET(
     const contentType = getContentType(servedPath);
     const baseHeaders = new Headers({
       "Content-Type": contentType,
+      "Content-Security-Policy":
+        "sandbox allow-scripts allow-forms allow-popups; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https:; style-src 'unsafe-inline' https:; img-src data: https:; font-src data: https:; connect-src https:;",
       "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
       "Cache-Control": "public, max-age=60, stale-while-revalidate=300",
     });
 

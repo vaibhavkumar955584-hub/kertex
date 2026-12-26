@@ -179,16 +179,6 @@ export default function PublicSitePage() {
             >
               Kertex · Details
             </Link>
-            <span className="h-3 w-px bg-white/20" aria-hidden="true" />
-            <a
-              href={site.staticEntryUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-white/85 transition-colors hover:text-white"
-            >
-              <span>Open raw</span>
-              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-            </a>
             <button
               type="button"
               onClick={() => setPillVisible(false)}

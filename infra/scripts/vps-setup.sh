@@ -113,15 +113,34 @@ else
     "${BUILD_NETWORK}"
 fi
 
-log "Network isolation hint (run with sudo to block build containers from private IPs & metadata):"
-cat <<EOF
-  sudo iptables -I DOCKER-USER -s ${BUILD_SUBNET} -d 10.0.0.0/8       -j DROP
-  sudo iptables -I DOCKER-USER -s ${BUILD_SUBNET} -d 172.16.0.0/12    -j DROP
-  sudo iptables -I DOCKER-USER -s ${BUILD_SUBNET} -d 192.168.0.0/16   -j DROP
-  sudo iptables -I DOCKER-USER -s ${BUILD_SUBNET} -d 169.254.169.254/32 -j DROP
-  # Persist rules across reboots (Ubuntu):
-  # sudo apt-get install -y iptables-persistent && sudo netfilter-persistent save
-EOF
+apply_build_network_isolation() {
+  if ! command -v iptables >/dev/null 2>&1; then
+    warn "iptables is not available; skipping DOCKER-USER isolation rules for ${BUILD_SUBNET}."
+    return 0
+  fi
+
+  local blocked_cidrs=("10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" "169.254.169.254/32")
+  local cidr
+  for cidr in "${blocked_cidrs[@]}"; do
+    if ${SUDO} iptables -C DOCKER-USER -s "${BUILD_SUBNET}" -d "${cidr}" -j DROP >/dev/null 2>&1; then
+      log "iptables rule already present: DROP ${BUILD_SUBNET} -> ${cidr}"
+    elif ${SUDO} iptables -I DOCKER-USER -s "${BUILD_SUBNET}" -d "${cidr}" -j DROP >/dev/null 2>&1; then
+      log "Applied iptables rule: DROP ${BUILD_SUBNET} -> ${cidr}"
+    else
+      warn "Could not apply iptables rule for ${BUILD_SUBNET} -> ${cidr} (requires root/sudo and DOCKER-USER chain)."
+      return 0
+    fi
+  done
+
+  if command -v netfilter-persistent >/dev/null 2>&1; then
+    log "Persisting iptables rules via netfilter-persistent..."
+    ${SUDO} netfilter-persistent save >/dev/null 2>&1 || warn "Failed to save iptables rules via netfilter-persistent."
+  else
+    log "To persist rules across reboots (Ubuntu): sudo apt-get install -y iptables-persistent && sudo netfilter-persistent save"
+  fi
+}
+
+apply_build_network_isolation
 
 log "Bootstrap complete. Next steps:"
 cat <<EOF

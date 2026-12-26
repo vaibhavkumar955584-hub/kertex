@@ -100,8 +100,17 @@ public final class WorkerMain {
         Path sitesRoot = Path.of(opts.getOrDefault("sites-root", envOrDefault("KERTEX_SITES_ROOT", "/srv/sites")));
         String image = opts.getOrDefault("image", envOrDefault("KERTEX_BUILD_IMAGE", "kertex-builder:latest"));
         String consumerName = opts.getOrDefault("consumer", envOrDefault("KERTEX_WORKER_ID", "worker-" + UUID.randomUUID().toString().substring(0, 8)));
+        String configuredNetwork = opts.getOrDefault("build-network", System.getenv("KERTEX_BUILD_NETWORK"));
+        String buildNetwork = (configuredNetwork == null || configuredNetwork.isBlank())
+                ? "kertex-build-net"
+                : configuredNetwork.trim();
+        if (configuredNetwork == null || configuredNetwork.isBlank()) {
+            System.out.println("[kertex-worker] KERTEX_BUILD_NETWORK unset in daemon mode; defaulting to isolated network '" + buildNetwork + "'.");
+        } else {
+            System.out.println("[kertex-worker] Using configured build network override '" + buildNetwork + "'.");
+        }
 
-        DockerBuildRunner runner = new DockerBuildRunner(image, sitesRoot);
+        DockerBuildRunner runner = new DockerBuildRunner(image, sitesRoot, buildNetwork);
         try (RedisStreamTransport transport = new JedisStreamTransport(redisUrl)) {
             RedisStreamWorker worker = new RedisStreamWorker(transport, runner, consumerName);
             Runtime.getRuntime().addShutdownHook(new Thread(worker::stop, "kertex-worker-shutdown"));

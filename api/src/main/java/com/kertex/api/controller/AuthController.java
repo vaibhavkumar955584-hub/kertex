@@ -4,6 +4,7 @@ import com.kertex.api.config.AppProperties;
 import com.kertex.api.domain.UserEntity;
 import com.kertex.api.exception.ApiException;
 import com.kertex.api.repository.UserRepository;
+import com.kertex.api.security.CsrfProtectionFilter;
 import com.kertex.api.service.AccountGuardService;
 import com.kertex.api.service.GitHubAppService;
 import jakarta.servlet.http.Cookie;
@@ -108,19 +109,33 @@ public class AuthController {
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, sessionCookie.toString());
 
+        ResponseCookie csrfCookie = ResponseCookie.from(CsrfProtectionFilter.CSRF_COOKIE_NAME, gitHubAppService.generateState())
+                .httpOnly(false)
+                .secure(isSecureDomain())
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(Duration.ofDays(7))
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, csrfCookie.toString());
+
         String redirectTarget = properties.appDomain().replaceAll("/+$", "") + "/projects";
         return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(redirectTarget)).build();
     }
 
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(HttpServletResponse response) {
-        clearCookie(response, GitHubAppService.SESSION_COOKIE_NAME, "/");
+        clearCookie(response, GitHubAppService.SESSION_COOKIE_NAME, "/", true);
+        clearCookie(response, CsrfProtectionFilter.CSRF_COOKIE_NAME, "/", false);
         return ResponseEntity.noContent().build();
     }
 
     private void clearCookie(HttpServletResponse response, String name, String path) {
+        clearCookie(response, name, path, true);
+    }
+
+    private void clearCookie(HttpServletResponse response, String name, String path, boolean httpOnly) {
         ResponseCookie cleared = ResponseCookie.from(name, "")
-                .httpOnly(true)
+                .httpOnly(httpOnly)
                 .secure(isSecureDomain())
                 .sameSite("Lax")
                 .path(path)
