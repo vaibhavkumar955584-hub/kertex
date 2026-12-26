@@ -1295,8 +1295,8 @@ export async function runDeployment(deploymentId: string): Promise<void> {
     return;
   }
 
-  const baseDomain = process.env.KERTEX_BASE_DOMAIN?.trim() || "kertex.app";
-  const liveUrl = `https://${slug}.${baseDomain}`;
+  const sitesDomain = process.env.SITES_DOMAIN?.trim().replace(/^\.+|\.+$/g, "");
+  const liveUrl = sitesDomain ? `https://${slug}.${sitesDomain}` : `/sites/${slug}`;
   const releasePath = `/releases/${slug}/${deploymentId.slice(0, 8)}`;
   const durationMs = Math.max(250, Date.now() - startMs);
 

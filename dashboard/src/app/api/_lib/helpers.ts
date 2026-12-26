@@ -165,8 +165,11 @@ export function mapTriggerSource(raw: unknown): Deployment["triggeredBy"] {
 }
 
 export function getLiveUrlForProject(slug: string): string {
-  const baseDomain = process.env.KERTEX_BASE_DOMAIN?.trim() || "kertex.app";
-  return `https://${slug}.${baseDomain}`;
+  const sitesDomain = process.env.SITES_DOMAIN?.trim().replace(/^\.+|\.+$/g, "");
+  if (sitesDomain) {
+    return `https://${slug}.${sitesDomain}`;
+  }
+  return `/sites/${slug}`;
 }
 
 export function mapProjectRow(
@@ -233,11 +236,18 @@ export function mapDeploymentRow(
     status,
     createdAt: formatTimestampUtc(row.created_at),
     durationSeconds: durationMs != null ? Math.max(1, Math.round(durationMs / 1000)) : undefined,
-    liveUrl: row.preview_url
-      ? String(row.preview_url)
-      : isLive && row.project_slug
-        ? getLiveUrlForProject(String(row.project_slug))
-        : null,
+    liveUrl: (() => {
+      const slug = row.project_slug ? String(row.project_slug) : "";
+      const rawPreview = row.preview_url ? String(row.preview_url) : "";
+      const sitesDomain = process.env.SITES_DOMAIN?.trim();
+      if (rawPreview && (sitesDomain || !rawPreview.endsWith(".kertex.app"))) {
+        return rawPreview;
+      }
+      if (slug && (isLive || rawPreview)) {
+        return getLiveUrlForProject(slug);
+      }
+      return null;
+    })(),
     isLive,
     isPinned,
     framework: String(row.framework ?? "VITE") as FrameworkType,

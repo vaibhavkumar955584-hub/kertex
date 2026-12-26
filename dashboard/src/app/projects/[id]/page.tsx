@@ -129,20 +129,33 @@ export default function ProjectOverviewPage() {
             >
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div className="md:col-span-2">
-                  <p className="text-xs font-medium text-fg-muted">Production URL</p>
-                  {project.liveUrl ? (
-                    <a
-                      href={project.liveUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-1 inline-flex items-center gap-1.5 font-mono text-sm text-accent hover:underline"
-                    >
-                      <span>{project.liveUrl}</span>
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                  ) : (
-                    <p className="mt-1 font-mono text-sm text-fg-muted">Not yet live</p>
-                  )}
+                  <p className="text-xs font-medium text-fg-muted">Shareable URL</p>
+                  {(() => {
+                    const href =
+                      project.liveUrl && !project.liveUrl.endsWith(".kertex.app")
+                        ? project.liveUrl
+                        : `/sites/${project.slug}`;
+                    const isExternal = href.startsWith("http");
+                    return isExternal ? (
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-1 inline-flex items-center gap-1.5 font-mono text-sm text-accent hover:underline"
+                      >
+                        <span>{href}</span>
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    ) : (
+                      <Link
+                        href={href}
+                        className="mt-1 inline-flex items-center gap-1.5 font-mono text-sm text-accent hover:underline"
+                      >
+                        <span>{href}</span>
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    );
+                  })()}
                   {project.pinnedDeploymentId && (
                     <p className="mt-2 inline-flex items-center gap-1.5 rounded-sm border border-border bg-building-soft px-2 py-0.5 text-xs font-medium text-building-soft-fg">
                       <Pin className="h-3 w-3" aria-hidden="true" />

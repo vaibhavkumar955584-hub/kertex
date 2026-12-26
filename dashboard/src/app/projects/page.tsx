@@ -166,17 +166,32 @@ export default function ProjectsPage() {
                   <StatusBadge status={project.latestStatus} />
                 </div>
 
-                {project.liveUrl && (
-                  <a
-                    href={project.liveUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-4 inline-flex w-fit max-w-full items-center gap-1.5 font-mono text-xs text-accent hover:underline"
-                  >
-                    <span className="truncate">{project.liveUrl}</span>
-                    <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  </a>
-                )}
+                {(() => {
+                  const href =
+                    project.liveUrl && !project.liveUrl.endsWith(".kertex.app")
+                      ? project.liveUrl
+                      : `/sites/${project.slug}`;
+                  const isExternal = href.startsWith("http");
+                  return isExternal ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-4 inline-flex w-fit max-w-full items-center gap-1.5 font-mono text-xs text-accent hover:underline"
+                    >
+                      <span className="truncate">{href}</span>
+                      <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <Link
+                      href={href}
+                      className="mt-4 inline-flex w-fit max-w-full items-center gap-1.5 font-mono text-xs text-accent hover:underline"
+                    >
+                      <span className="truncate">{href}</span>
+                      <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    </Link>
+                  );
+                })()}
 
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-fg-muted">
                   <div className="flex items-center gap-2 font-mono">
