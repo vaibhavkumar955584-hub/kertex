@@ -3,13 +3,15 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
-import { apiClient, isLiveApiMode } from "@/lib/api-client";
+import { apiClient } from "@/lib/api-client";
+
+const HAS_EXTERNAL_API = Boolean(process.env.NEXT_PUBLIC_API_URL?.trim());
 
 export function LogoutButton() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
-  if (!isLiveApiMode()) return null;
+  if (!HAS_EXTERNAL_API) return null;
 
   const handleLogout = async () => {
     setBusy(true);

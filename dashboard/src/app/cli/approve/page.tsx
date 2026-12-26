@@ -15,10 +15,17 @@ function CliApproveInner() {
   const [info, setInfo] = useState<DeviceAuthInfo | null>(null);
   const [status, setStatus] = useState<"idle" | "approved" | "denied">("idle");
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!initialCode) return;
-    apiClient.getDeviceAuth(initialCode).then(setInfo).catch(() => setInfo(null));
+    apiClient
+      .getDeviceAuth(initialCode)
+      .then(setInfo)
+      .catch((err) => {
+        setInfo(null);
+        setError(err instanceof Error ? err.message : "Failed to load device code.");
+      });
   }, [initialCode]);
 
   const handleLoadCode = async (e: React.FormEvent) => {
@@ -26,11 +33,13 @@ function CliApproveInner() {
     const cleaned = codeInput.trim().toUpperCase();
     if (!cleaned) return;
     setSubmitting(true);
+    setError(null);
     try {
       const res = await apiClient.getDeviceAuth(cleaned);
       setInfo(res);
-    } catch {
+    } catch (err) {
       setInfo(null);
+      setError(err instanceof Error ? err.message : "Invalid or expired device code.");
     } finally {
       setSubmitting(false);
     }
@@ -39,9 +48,12 @@ function CliApproveInner() {
   const handleDecision = async (approved: boolean) => {
     if (!info) return;
     setSubmitting(true);
+    setError(null);
     try {
       const res = await apiClient.approveDeviceCode(info.userCode, approved);
       setStatus(res.status);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to submit device decision.");
     } finally {
       setSubmitting(false);
     }
@@ -136,6 +148,15 @@ function CliApproveInner() {
                       </li>
                     ))}
                   </ul>
+                </div>
+              )}
+
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded border border-failed bg-failed-soft px-3.5 py-2.5 text-xs text-failed-soft-fg"
+                >
+                  {error}
                 </div>
               )}
 

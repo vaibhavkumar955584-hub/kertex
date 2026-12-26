@@ -121,11 +121,11 @@ export default function LandingPage() {
                   <span className="font-mono text-xs text-accent">01 · Connect</span>
                   <h3 className="text-[15px] font-semibold text-fg">Pick a GitHub repository</h3>
                   <p className="text-[13px] leading-relaxed text-fg-muted">
-                    Authorize read access and detect Vite, Next.js static export, CRA, Astro, or monorepo root folders automatically.
+                    Enter any public <span className="font-mono">owner/repo</span> or browse by GitHub username to detect Vite, Next.js static export, CRA, Astro, or monorepo root folders automatically.
                   </p>
                 </div>
                 <div className="mt-4 truncate rounded-sm border border-border bg-bg px-3 py-2 font-mono text-xs text-fg-muted">
-                  mchen-dev/shopfront-vite (main)
+                  owner/repo (main)
                 </div>
               </TiltCard3D>
 
@@ -158,7 +158,7 @@ export default function LandingPage() {
                   </p>
                 </div>
                 <div className="mt-4 truncate rounded-sm border border-border bg-bg px-3 py-2 font-mono text-xs text-ready">
-                  ✓ Live · https://kertex-marketing.kertex.app
+                  ✓ Live · /sites/kertex-marketing
                 </div>
               </TiltCard3D>
             </div>
@@ -173,8 +173,8 @@ export default function LandingPage() {
             <Link href="/projects" className="transition-colors hover:text-fg">
               Projects
             </Link>
-            <Link href="/deployments/dpl_f92a7c1" className="transition-colors hover:text-fg">
-              Error Explainer demo
+            <Link href="/new" className="transition-colors hover:text-fg">
+              Import repo
             </Link>
             <Link href="/settings/tokens" className="transition-colors hover:text-fg">
               Tokens

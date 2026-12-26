@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { decryptValue } from "@/lib/crypto";
 import { ensureSchema, getDb } from "@/lib/db";
 import { apiError, handleRouteError } from "../../_lib/helpers";
 
@@ -49,15 +50,29 @@ export async function POST(req: NextRequest) {
     }
 
     if (row.status === "APPROVED" && row.issued_token) {
-      // Clear issued_token after consumption so it is only returned once
-      await sql`
+      // Clear issued_token immediately upon exchange so it can only be returned once.
+      const consumed = (await sql`
         UPDATE device_codes
         SET status = 'CONSUMED', issued_token = NULL
-        WHERE id = ${row.id}::uuid
-      `;
+        WHERE id = ${row.id}::uuid AND status = 'APPROVED' AND issued_token IS NOT NULL
+        RETURNING issued_token
+      `) as { issued_token: string | null }[];
+      if (consumed.length === 0) {
+        return apiError("TOKEN_ALREADY_CONSUMED", "This device code has already been exchanged.", 409);
+      }
+
+      const rawStored = row.issued_token;
+      let accessToken = rawStored;
+      const sepIdx = rawStored.indexOf(":");
+      if (sepIdx > 0) {
+        const ivBase64 = rawStored.slice(0, sepIdx);
+        const encryptedValue = rawStored.slice(sepIdx + 1);
+        accessToken = decryptValue(encryptedValue, ivBase64);
+      }
+
       return NextResponse.json({
         status: "APPROVED",
-        accessToken: row.issued_token,
+        accessToken,
         tokenType: "Bearer",
       });
     }

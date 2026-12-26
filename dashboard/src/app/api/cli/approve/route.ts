@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { generateOpaqueToken, hashToken } from "@/lib/crypto";
+import { encryptValue, generateOpaqueToken, hashToken } from "@/lib/crypto";
 import { ensureSchema, getDb } from "@/lib/db";
 import { apiError, getAuthenticatedWorkspaceUser, handleRouteError } from "../../_lib/helpers";
 
@@ -66,11 +66,14 @@ export async function POST(req: NextRequest) {
       VALUES (${crypto.randomUUID()}::uuid, ${user.id}::uuid, ${tokenName}, ${tokenPrefix}, ${tokenHash})
     `;
 
+    const { encryptedValue, ivBase64 } = encryptValue(rawToken);
+    const storedToken = `${ivBase64}:${encryptedValue}`;
+
     await sql`
       UPDATE device_codes
       SET status = 'APPROVED',
           user_id = ${user.id}::uuid,
-          issued_token = ${rawToken}
+          issued_token = ${storedToken}
       WHERE id = ${row.id}::uuid
     `;
 

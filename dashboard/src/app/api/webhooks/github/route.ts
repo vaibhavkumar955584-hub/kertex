@@ -23,19 +23,6 @@ export async function POST(req: NextRequest) {
     const payloadSha = hashToken(rawBody);
     const sql = getDb();
 
-    // Delivery idempotency check
-    const existing = (await sql`
-      SELECT delivery_id, outcome FROM webhook_deliveries WHERE delivery_id = ${deliveryId} LIMIT 1
-    `) as { delivery_id: string; outcome: string }[];
-    if (existing.length > 0) {
-      return NextResponse.json({
-        ok: true,
-        duplicate: true,
-        deliveryId,
-        outcome: existing[0].outcome,
-      });
-    }
-
     let payload: Record<string, unknown>;
     try {
       payload = JSON.parse(rawBody) as Record<string, unknown>;
@@ -46,11 +33,31 @@ export async function POST(req: NextRequest) {
     const repoObj = payload.repository as { full_name?: string } | undefined;
     const repoFullName = repoObj?.full_name ? String(repoObj.full_name) : null;
 
+    // Claim delivery_id atomically BEFORE running any build so concurrent retries cannot race.
+    const claimed = (await sql`
+      INSERT INTO webhook_deliveries (delivery_id, event_type, repo_full_name, payload_sha256, outcome)
+      VALUES (${deliveryId}, ${eventType}, ${repoFullName}, ${payloadSha}, 'PROCESSING')
+      ON CONFLICT (delivery_id) DO NOTHING
+      RETURNING delivery_id
+    `) as { delivery_id: string }[];
+
+    if (claimed.length === 0) {
+      const existing = (await sql`
+        SELECT outcome FROM webhook_deliveries WHERE delivery_id = ${deliveryId} LIMIT 1
+      `) as { outcome: string }[];
+      return NextResponse.json({
+        ok: true,
+        duplicate: true,
+        deliveryId,
+        outcome: existing[0]?.outcome ?? "DUPLICATE",
+      });
+    }
+
     const recordDelivery = async (outcome: string) => {
       await sql`
-        INSERT INTO webhook_deliveries (delivery_id, event_type, repo_full_name, payload_sha256, outcome)
-        VALUES (${deliveryId}, ${eventType}, ${repoFullName}, ${payloadSha}, ${outcome})
-        ON CONFLICT (delivery_id) DO NOTHING
+        UPDATE webhook_deliveries
+        SET outcome = ${outcome}
+        WHERE delivery_id = ${deliveryId}
       `;
     };
 

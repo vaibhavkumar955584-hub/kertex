@@ -17,11 +17,15 @@ COPY common/src common/src
 COPY api/src api/src
 
 RUN mvn -pl api -am -B package -DskipTests \
-    && cp api/target/kertex-api-*.jar /build/app.jar
+    && JAR="$(find api/target -maxdepth 1 -type f -name 'kertex-api-*.jar' ! -name 'original-*' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)" \
+    && test -n "$JAR" \
+    && cp "$JAR" /build/app.jar
 
 FROM eclipse-temurin:17-jre-alpine AS runtime
 RUN addgroup -S kertex && adduser -S -G kertex kertex \
-    && apk add --no-cache netcat-openbsd wget
+    && apk add --no-cache netcat-openbsd wget \
+    && mkdir -p /srv/uploads /app \
+    && chown -R kertex:kertex /srv/uploads /app
 
 WORKDIR /app
 COPY --from=builder --chown=kertex:kertex /build/app.jar /app/app.jar

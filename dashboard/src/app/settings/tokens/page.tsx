@@ -11,19 +11,26 @@ export default function TokensSettingsPage() {
   const [tokens, setTokens] = useState<CliToken[]>([]);
   const [loading, setLoading] = useState(true);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     apiClient
       .listTokens()
       .then(setTokens)
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : "Failed to load access tokens.");
+      })
       .finally(() => setLoading(false));
   }, []);
 
   const handleRevoke = async (id: string) => {
     setRevokingId(id);
+    setError(null);
     try {
       await apiClient.revokeToken(id);
       setTokens((prev) => prev.filter((t) => t.id !== id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to revoke token.");
     } finally {
       setRevokingId(null);
     }
@@ -48,6 +55,15 @@ export default function TokensSettingsPage() {
             CLI login approval
           </Link>
         </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="rounded border border-failed bg-failed-soft px-4 py-2.5 text-sm text-failed-soft-fg"
+          >
+            {error}
+          </div>
+        )}
 
         <section className="overflow-hidden rounded border border-border bg-surface">
           <div className="flex items-center justify-between border-b border-border bg-surface-muted px-4 py-3">

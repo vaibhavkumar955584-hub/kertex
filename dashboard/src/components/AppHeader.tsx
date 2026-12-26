@@ -9,9 +9,15 @@ interface AppHeaderProps {
 }
 
 export function AppHeader({ active }: AppHeaderProps) {
+  const navItems = [
+    { href: "/projects", label: "Projects", key: "projects" as const },
+    { href: "/new", label: "New project", key: "new" as const },
+    { href: "/settings/tokens", label: "Tokens", key: "tokens" as const },
+  ];
+
   return (
-    <header className="sticky top-0 z-40 h-14 border-b border-border bg-bg/80 backdrop-blur-md">
-      <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-3 px-4 md:px-6">
+    <header className="sticky top-0 z-40 border-b border-border bg-bg/80 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between gap-3 px-4 md:px-6">
         <div className="flex min-w-0 items-center gap-6">
           <Link
             href="/"
@@ -27,11 +33,7 @@ export function AppHeader({ active }: AppHeaderProps) {
           </Link>
 
           <nav aria-label="Primary" className="hidden items-center gap-1 sm:flex">
-            {[
-              { href: "/projects", label: "Projects", key: "projects" as const },
-              { href: "/new", label: "New project", key: "new" as const },
-              { href: "/settings/tokens", label: "Tokens", key: "tokens" as const },
-            ].map((item) => {
+            {navItems.map((item) => {
               const isActive = active === item.key;
               return (
                 <Link
@@ -60,6 +62,29 @@ export function AppHeader({ active }: AppHeaderProps) {
           <LogoutButton />
         </div>
       </div>
+
+      {/* Compact mobile navigation row */}
+      <nav
+        aria-label="Mobile primary"
+        className="flex items-center gap-1 overflow-x-auto border-t border-border px-4 py-1.5 sm:hidden"
+      >
+        {navItems.map((item) => {
+          const isActive = active === item.key;
+          return (
+            <Link
+              key={item.key}
+              href={item.href}
+              className={`whitespace-nowrap rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                isActive
+                  ? "bg-accent-soft text-accent-soft-fg"
+                  : "text-fg-muted hover:bg-surface-muted hover:text-fg"
+              }`}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
     </header>
   );
 }

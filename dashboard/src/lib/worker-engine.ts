@@ -388,7 +388,15 @@ function detectFramework(
   if (deps.astro) return "ASTRO";
   if (deps.next) return "NEXT_EXPORT";
   if (deps["react-scripts"]) return "CRA";
-  if (deps.vite) return "VITE";
+  if (
+    deps.vite ||
+    treePaths.has(joinRepoPath(rootDir, "vite.config.ts")) ||
+    treePaths.has(joinRepoPath(rootDir, "vite.config.js")) ||
+    treePaths.has(joinRepoPath(rootDir, "vite.config.mjs"))
+  ) {
+    return "VITE";
+  }
+  if (treePaths.has(joinRepoPath(rootDir, "index.html"))) return "PLAIN_HTML";
   return "VITE";
 }
 
@@ -1067,8 +1075,9 @@ export async function runDeployment(deploymentId: string): Promise<void> {
     for (const ev of envRows) {
       try {
         secretMap[ev.var_key] = decryptValue(ev.encrypted_value, ev.iv_base64);
-      } catch {
-        // ignore undecryptable row
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "unknown error";
+        console.warn(`[kertex:worker] Failed to decrypt env var '${ev.var_key}' for project ${projectId}: ${msg}`);
       }
     }
   } catch {
@@ -1243,6 +1252,15 @@ export async function runDeployment(deploymentId: string): Promise<void> {
   if (pkg) {
     framework = detectFramework(pkg, exactPaths, rootDir);
     packageManager = detectPackageManager(exactPaths, rootDir);
+    await sql`
+      UPDATE projects
+      SET framework = ${framework},
+          package_manager = ${packageManager},
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = ${projectId}::uuid
+    `;
+  } else if (exactPaths.has(joinRepoPath(rootDir, "index.html")) && !exactPaths.has(targetPkgPath)) {
+    framework = "PLAIN_HTML";
   }
 
   // 5. Run real 5-check PreDeployScanner

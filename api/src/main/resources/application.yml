@@ -19,6 +19,9 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
 
 kertex:
   app-domain: ${APP_DOMAIN:http://localhost:3000}
@@ -28,7 +31,7 @@ kertex:
   dev-auth-enabled: false
   dev-user-login: local-dev
   dev-user-email: dev@kertex.local
-  invite-only: ${INVITE_ONLY:false}
+  invite-only: ${KERTEX_INVITE_ONLY:${INVITE_ONLY:false}}
   queue-mode: ${KERTEX_QUEUE_MODE:redis}
   uploads-dir: ${KERTEX_UPLOADS_DIR:/srv/uploads}
   github-app-id: ${GITHUB_APP_ID:}

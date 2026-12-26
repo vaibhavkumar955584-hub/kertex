@@ -16,6 +16,7 @@ export default function ProjectOverviewPage() {
   const [project, setProject] = useState<Project | null>(null);
   const [deployments, setDeployments] = useState<Deployment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [redeploying, setRedeploying] = useState(false);
 
   useEffect(() => {
@@ -26,6 +27,11 @@ export default function ProjectOverviewPage() {
         if (!mounted) return;
         setProject(proj);
         setDeployments(deps);
+      })
+      .catch((err) => {
+        if (mounted) {
+          setLoadError(err instanceof Error ? err.message : "Failed to load project.");
+        }
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -59,12 +65,14 @@ export default function ProjectOverviewPage() {
             >
               Overview
             </Link>
-            <Link
-              href={`/deployments/${project.latestDeploymentId}`}
-              className="whitespace-nowrap border-b-2 border-transparent py-3 text-sm font-medium text-fg-muted hover:text-fg"
-            >
-              Latest deployment
-            </Link>
+            {project.latestDeploymentId && (
+              <Link
+                href={`/deployments/${project.latestDeploymentId}`}
+                className="whitespace-nowrap border-b-2 border-transparent py-3 text-sm font-medium text-fg-muted hover:text-fg"
+              >
+                Latest deployment
+              </Link>
+            )}
             <Link
               href={`/projects/${project.id}/settings`}
               className="whitespace-nowrap border-b-2 border-transparent py-3 text-sm font-medium text-fg-muted hover:text-fg"
@@ -78,6 +86,14 @@ export default function ProjectOverviewPage() {
       <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 px-4 py-8 md:px-6">
         {loading ? (
           <div className="h-48 animate-pulse rounded border border-border bg-surface" />
+        ) : loadError ? (
+          <div role="alert" className="rounded border border-failed bg-failed-soft p-8 text-center">
+            <h1 className="text-lg font-semibold text-failed-soft-fg">Could not load project</h1>
+            <p className="mt-1 text-sm text-failed-soft-fg">{loadError}</p>
+            <Link href="/projects" className="mt-3 inline-block text-sm text-accent hover:underline">
+              Back to projects
+            </Link>
+          </div>
         ) : !project ? (
           <div className="rounded border border-border bg-surface p-8 text-center">
             <h1 className="text-lg font-semibold text-fg">Project not found</h1>

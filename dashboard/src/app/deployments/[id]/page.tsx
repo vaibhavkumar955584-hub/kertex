@@ -19,6 +19,16 @@ export default function DeploymentDetailPage() {
   const [highlightedLine, setHighlightedLine] = useState<number | null>(null);
   const [actionBusy, setActionBusy] = useState<"cancel" | "rollback" | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
+
+  const normalizeSettingKey = (raw: string): QuickFixAction["settingKey"] | null => {
+    const k = raw.trim();
+    if (k === "outputDir" || k === "output_dir") return "outputDir";
+    if (k === "rootDir" || k === "root_dir") return "rootDir";
+    if (k === "buildCommand" || k === "build_cmd" || k === "buildCmd") return "buildCommand";
+    if (k === "nodeVersion" || k === "node_version") return "nodeVersion";
+    return null;
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -43,10 +53,13 @@ export default function DeploymentDetailPage() {
   const handleCancel = async () => {
     if (!deployment) return;
     setActionBusy("cancel");
+    setErrorBanner(null);
     try {
       const updated = await apiClient.cancelDeployment(deployment.id);
       setDeployment(updated);
       showToast("Deployment cancelled.");
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : "Failed to cancel deployment.");
     } finally {
       setActionBusy(null);
     }
@@ -55,10 +68,13 @@ export default function DeploymentDetailPage() {
   const handleRollback = async () => {
     if (!deployment) return;
     setActionBusy("rollback");
+    setErrorBanner(null);
     try {
       const updated = await apiClient.rollbackDeployment(deployment.id);
       setDeployment(updated);
       showToast("Rolled back live URL and pinned this deployment.");
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : "Failed to rollback deployment.");
     } finally {
       setActionBusy(null);
     }
@@ -66,13 +82,26 @@ export default function DeploymentDetailPage() {
 
   const handleApplyQuickFix = async (action: QuickFixAction) => {
     if (!deployment) return;
-    await apiClient.updateProject(deployment.projectId, {
-      [action.settingKey]: action.suggestedValue,
-    });
-    setDeployment((prev) =>
-      prev ? { ...prev, [action.settingKey]: action.suggestedValue } : prev,
-    );
-    showToast(`Updated ${action.settingKey} to "${action.suggestedValue}". Redeploy to verify.`);
+    setErrorBanner(null);
+    const normalizedKey = normalizeSettingKey(action.settingKey);
+    if (!normalizedKey) {
+      const msg = `Unsupported quick-fix setting: "${action.settingKey}".`;
+      setErrorBanner(msg);
+      throw new Error(msg);
+    }
+    try {
+      await apiClient.updateProject(deployment.projectId, {
+        [normalizedKey]: action.suggestedValue,
+      });
+      setDeployment((prev) =>
+        prev ? { ...prev, [normalizedKey]: action.suggestedValue } : prev,
+      );
+      showToast(`Updated ${normalizedKey} to "${action.suggestedValue}". Redeploy to verify.`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to apply quick fix.";
+      setErrorBanner(msg);
+      throw err;
+    }
   };
 
   const canCancel =
@@ -177,6 +206,15 @@ export default function DeploymentDetailPage() {
                 className="rounded border border-border bg-ready-soft px-4 py-2.5 text-sm font-medium text-ready-soft-fg"
               >
                 {toast}
+              </div>
+            )}
+
+            {errorBanner && (
+              <div
+                role="alert"
+                className="rounded border border-failed bg-failed-soft px-4 py-2.5 text-sm font-medium text-failed-soft-fg"
+              >
+                {errorBanner}
               </div>
             )}
 

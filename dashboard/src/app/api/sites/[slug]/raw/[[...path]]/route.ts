@@ -104,7 +104,13 @@ async function fetchRawAsset(
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  return fetch(rawUrl, { headers, cache: "no-store" });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+  try {
+    return await fetch(rawUrl, { headers, cache: "no-store", signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function GET(

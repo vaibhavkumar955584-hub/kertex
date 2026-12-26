@@ -21,7 +21,9 @@ COPY common/src common/src
 COPY worker/src worker/src
 
 RUN mvn -pl worker -am -B package -DskipTests \
-    && cp worker/target/kertex-worker-*.jar /build/app.jar
+    && JAR="$(find worker/target -maxdepth 1 -type f -name 'kertex-worker-*.jar' ! -name 'original-*' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)" \
+    && test -n "$JAR" \
+    && cp "$JAR" /build/app.jar
 
 FROM eclipse-temurin:17-jre-alpine AS runtime
 RUN apk add --no-cache docker-cli git ca-certificates \

@@ -28,13 +28,17 @@ export default function ProjectSettingsPage() {
   const [autoDeploy, setAutoDeploy] = useState(true);
   const [savingBuild, setSavingBuild] = useState(false);
   const [buildSavedMsg, setBuildSavedMsg] = useState<string | null>(null);
+  const [buildError, setBuildError] = useState<string | null>(null);
 
   const [envRows, setEnvRows] = useState<EditableEnv[]>([]);
   const [savingEnv, setSavingEnv] = useState(false);
   const [envSavedMsg, setEnvSavedMsg] = useState<string | null>(null);
+  const [envError, setEnvError] = useState<string | null>(null);
 
   const [deleteConfirm, setDeleteConfirm] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -51,6 +55,11 @@ export default function ProjectSettingsPage() {
         setAutoDeploy(proj.autoDeploy);
         setEnvRows(env.map((e) => ({ key: e.key, value: "", isSaved: true })));
       })
+      .catch((err) => {
+        if (mounted) {
+          setLoadError(err instanceof Error ? err.message : "Failed to load project settings.");
+        }
+      })
       .finally(() => {
         if (mounted) setLoading(false);
       });
@@ -64,6 +73,7 @@ export default function ProjectSettingsPage() {
     if (!project) return;
     setSavingBuild(true);
     setBuildSavedMsg(null);
+    setBuildError(null);
     try {
       const updated = await apiClient.updateProject(project.id, {
         framework,
@@ -75,6 +85,8 @@ export default function ProjectSettingsPage() {
       });
       setProject(updated);
       setBuildSavedMsg("Build settings saved.");
+    } catch (err) {
+      setBuildError(err instanceof Error ? err.message : "Failed to save build settings.");
     } finally {
       setSavingBuild(false);
     }
@@ -85,6 +97,7 @@ export default function ProjectSettingsPage() {
     if (!project) return;
     setSavingEnv(true);
     setEnvSavedMsg(null);
+    setEnvError(null);
     try {
       const saved = await apiClient.saveEnvVars(
         project.id,
@@ -94,6 +107,8 @@ export default function ProjectSettingsPage() {
       );
       setEnvRows(saved.map((e) => ({ key: e.key, value: "", isSaved: true })));
       setEnvSavedMsg("Environment variables encrypted and saved. Values are write-only.");
+    } catch (err) {
+      setEnvError(err instanceof Error ? err.message : "Failed to save environment variables.");
     } finally {
       setSavingEnv(false);
     }
@@ -102,9 +117,12 @@ export default function ProjectSettingsPage() {
   const handleDelete = async () => {
     if (!project || deleteConfirm !== project.slug) return;
     setDeleting(true);
+    setDeleteError(null);
     try {
       await apiClient.deleteProject(project.id);
       router.push("/projects");
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "Failed to delete project.");
     } finally {
       setDeleting(false);
     }
@@ -123,12 +141,14 @@ export default function ProjectSettingsPage() {
             >
               Overview
             </Link>
-            <Link
-              href={`/deployments/${project.latestDeploymentId}`}
-              className="whitespace-nowrap border-b-2 border-transparent py-3 text-sm font-medium text-fg-muted hover:text-fg"
-            >
-              Latest deployment
-            </Link>
+            {project.latestDeploymentId && (
+              <Link
+                href={`/deployments/${project.latestDeploymentId}`}
+                className="whitespace-nowrap border-b-2 border-transparent py-3 text-sm font-medium text-fg-muted hover:text-fg"
+              >
+                Latest deployment
+              </Link>
+            )}
             <Link
               href={`/projects/${project.id}/settings`}
               className="whitespace-nowrap border-b-2 border-accent py-3 text-sm font-medium text-fg"
@@ -142,6 +162,11 @@ export default function ProjectSettingsPage() {
       <main className="mx-auto flex w-full max-w-[1000px] flex-1 flex-col gap-6 px-4 py-8 md:px-6">
         {loading ? (
           <div className="h-48 animate-pulse rounded border border-border bg-surface" />
+        ) : loadError ? (
+          <div role="alert" className="rounded border border-failed bg-failed-soft p-8 text-center">
+            <h1 className="text-lg font-semibold text-failed-soft-fg">Could not load settings</h1>
+            <p className="mt-1 text-sm text-failed-soft-fg">{loadError}</p>
+          </div>
         ) : !project ? (
           <div className="rounded border border-border bg-surface p-8 text-center">
             <h1 className="text-lg font-semibold text-fg">Project not found</h1>
@@ -265,7 +290,9 @@ export default function ProjectSettingsPage() {
                 </div>
               </div>
               <div className="flex items-center justify-between border-t border-border px-4 py-3">
-                <span className="text-xs text-ready">{buildSavedMsg ?? ""}</span>
+                <span className={`text-xs ${buildError ? "text-failed" : "text-ready"}`}>
+                  {buildError ?? buildSavedMsg ?? ""}
+                </span>
                 <button
                   type="submit"
                   disabled={savingBuild}
@@ -345,7 +372,9 @@ export default function ProjectSettingsPage() {
               </div>
 
               <div className="flex items-center justify-between border-t border-border px-4 py-3">
-                <span className="text-xs text-ready">{envSavedMsg ?? ""}</span>
+                <span className={`text-xs ${envError ? "text-failed" : "text-ready"}`}>
+                  {envError ?? envSavedMsg ?? ""}
+                </span>
                 <button
                   type="submit"
                   disabled={savingEnv}
@@ -385,6 +414,11 @@ export default function ProjectSettingsPage() {
                     {deleting ? "Deleting..." : "Delete project"}
                   </button>
                 </div>
+                {deleteError && (
+                  <p role="alert" className="text-xs text-failed">
+                    {deleteError}
+                  </p>
+                )}
               </div>
             </section>
           </>

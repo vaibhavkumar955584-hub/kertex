@@ -95,8 +95,11 @@ export default function ProjectsPage() {
             <option value="ALL">All statuses</option>
             <option value="READY">Ready</option>
             <option value="BUILDING">Building</option>
-            <option value="FAILED">Failed</option>
+            <option value="PUBLISHING">Publishing</option>
             <option value="QUEUED">Queued</option>
+            <option value="FAILED">Failed</option>
+            <option value="CANCELLED">Cancelled</option>
+            <option value="TIMED_OUT">Timed out</option>
           </select>
         </div>
 

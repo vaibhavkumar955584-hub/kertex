@@ -237,12 +237,11 @@ export function mapDeploymentRow(
     createdAt: formatTimestampUtc(row.created_at),
     durationSeconds: durationMs != null ? Math.max(1, Math.round(durationMs / 1000)) : undefined,
     liveUrl: (() => {
-      const slug = row.project_slug ? String(row.project_slug) : "";
-      if (slug && isLive) {
-        return getLiveUrlForProject(slug);
+      if (status !== "READY") {
+        return null;
       }
-      const rawPreview = row.preview_url ? String(row.preview_url) : "";
-      if (slug && rawPreview) {
+      const slug = row.project_slug ? String(row.project_slug) : "";
+      if (slug && (isLive || Boolean(row.preview_url))) {
         return getLiveUrlForProject(slug);
       }
       return null;

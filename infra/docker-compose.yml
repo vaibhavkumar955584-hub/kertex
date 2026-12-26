@@ -50,6 +50,8 @@ services:
     build:
       context: ..
       dockerfile: infra/dashboard/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: https://${APP_DOMAIN:-app.example.com}
     container_name: kertex-dashboard
     restart: unless-stopped
     environment:
@@ -99,6 +101,7 @@ services:
     #   - /etc/kertex/github-app.pem:/run/secrets/github-app.pem:ro
     networks:
       - internal
+      - egress
     depends_on:
       postgres:
         condition: service_healthy
@@ -138,6 +141,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - internal
+      - egress
     depends_on:
       postgres:
         condition: service_healthy
@@ -181,6 +185,8 @@ services:
 
 networks:
   edge:
+    driver: bridge
+  egress:
     driver: bridge
   internal:
     driver: bridge
