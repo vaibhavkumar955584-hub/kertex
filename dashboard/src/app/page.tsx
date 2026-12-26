@@ -20,13 +20,12 @@ export default function LandingPage() {
           {/* Asymmetric Hero */}
           <section className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
             <div className="animate-fade-up flex min-w-0 flex-col gap-5 lg:col-span-7">
-              <div className="flex items-center">
-                <Logo3D size={84} />
+              <div className="flex flex-col-reverse items-start justify-between gap-4 sm:flex-row sm:items-center">
+                <h1 className="max-w-[500px] text-balance text-[30px] font-semibold leading-[38px] tracking-tight text-fg md:text-[40px] md:leading-[48px]">
+                  Deploy your frontend, and if it fails, understand why.
+                </h1>
+                <Logo3D size={128} className="sm:mr-2" />
               </div>
-
-              <h1 className="text-balance text-[30px] font-semibold leading-[38px] tracking-tight text-fg md:text-[40px] md:leading-[48px]">
-                Deploy your frontend, and if it fails, understand why.
-              </h1>
 
               <p className="max-w-prose text-pretty text-[15px] leading-relaxed text-fg-muted">
                 Catch build traps before deploy, and get plain-language fixes when builds fail.
