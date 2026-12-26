@@ -179,20 +179,22 @@ export default function ProjectsPage() {
                     <a
                       href={href}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="mt-4 inline-flex w-fit max-w-full items-center gap-1.5 font-mono text-xs text-accent hover:underline"
                     >
                       <span className="truncate">{href}</span>
                       <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
                     </a>
                   ) : (
-                    <Link
+                    <a
                       href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="mt-4 inline-flex w-fit max-w-full items-center gap-1.5 font-mono text-xs text-accent hover:underline"
                     >
                       <span className="truncate">{href}</span>
                       <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    </Link>
+                    </a>
                   );
                 })()}
 

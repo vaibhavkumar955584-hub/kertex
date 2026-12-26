@@ -156,20 +156,22 @@ export default function ProjectOverviewPage() {
                       <a
                         href={href}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="mt-1 inline-flex items-center gap-1.5 font-mono text-sm text-accent hover:underline"
                       >
                         <span>{href}</span>
                         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                       </a>
                     ) : (
-                      <Link
+                      <a
                         href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="mt-1 inline-flex items-center gap-1.5 font-mono text-sm text-accent hover:underline"
                       >
                         <span>{href}</span>
                         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
+                      </a>
                     );
                   })()}
                   {project.pinnedDeploymentId && (

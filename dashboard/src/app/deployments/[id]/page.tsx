@@ -266,20 +266,22 @@ export default function DeploymentDetailPage() {
                       <a
                         href={targetHref}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="inline-flex h-9 items-center gap-1.5 rounded bg-ready px-3.5 text-xs font-medium text-white hover:opacity-90"
                       >
                         <span>Visit</span>
                         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                       </a>
                     ) : (
-                      <Link
+                      <a
                         href={targetHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="inline-flex h-9 items-center gap-1.5 rounded bg-ready px-3.5 text-xs font-medium text-white hover:opacity-90"
                       >
                         <span>Visit</span>
                         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
+                      </a>
                     )}
                   </div>
                 </section>
