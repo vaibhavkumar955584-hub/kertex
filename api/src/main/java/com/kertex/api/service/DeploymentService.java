@@ -6,6 +6,7 @@ import com.kertex.api.domain.BuildLogEntity;
 import com.kertex.api.domain.DeploymentEntity;
 import com.kertex.api.domain.ProjectCurrentEntity;
 import com.kertex.api.domain.ProjectEntity;
+import com.kertex.api.dto.ApiDtos.ApplyFixAndRetryRequest;
 import com.kertex.api.dto.ApiDtos.CliUploadResponse;
 import com.kertex.api.dto.ApiDtos.DeploymentResponse;
 import com.kertex.api.dto.ApiDtos.TriggerDeploymentRequest;
@@ -16,12 +17,16 @@ import com.kertex.api.repository.DeploymentRepository;
 import com.kertex.api.repository.ProjectCurrentRepository;
 import com.kertex.api.repository.ProjectRepository;
 import com.kertex.api.security.SafeZipValidator;
+import com.kertex.common.DeploymentComparator;
+import com.kertex.common.DeploymentComparison;
 import com.kertex.common.DeploymentStatus;
 import com.kertex.common.ErrorDiagnosis;
 import com.kertex.common.ErrorExplainer;
 import com.kertex.common.ErrorPromptExporter;
 import com.kertex.common.PreDeployWarning;
 import com.kertex.common.QueueContract;
+import com.kertex.common.ReadinessScore;
+import com.kertex.common.ReadinessScorer;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -255,6 +260,134 @@ public class DeploymentService {
         current = projectCurrentRepository.save(current);
 
         return toResponse(project, target, current, false);
+    }
+
+    @Transactional
+    public DeploymentResponse applyFixAndRetry(UUID userId, UUID deploymentId, ApplyFixAndRetryRequest req) {
+        accountGuardService.requireActiveUser(userId);
+        OwnedDeployment owned = requireOwnedDeployment(userId, deploymentId);
+        accountGuardService.requireConcurrencySlot(userId);
+
+        if (req == null || req.settingKey() == null || req.settingKey().isBlank()) {
+            throw ApiException.badRequest("INVALID_FIX_SETTING", "settingKey is required");
+        }
+        String key = req.settingKey().trim().toLowerCase();
+        String value = req.suggestedValue() == null ? "" : req.suggestedValue().trim();
+        ProjectEntity project = owned.project();
+
+        switch (key) {
+            case "output_dir" -> {
+                validateSafeRelativePath(key, value);
+                project.setOutputDir(value);
+            }
+            case "root_dir" -> {
+                validateSafeRelativePath(key, value);
+                project.setRootDir(value);
+            }
+            case "build_cmd" -> project.setBuildCmd(value.isEmpty() ? null : value);
+            case "node_version" -> {
+                if (value.isEmpty() || !value.matches("^[0-9]+(\\.[0-9]+)*$")) {
+                    throw ApiException.badRequest("INVALID_FIX_SETTING",
+                            "node_version must be a numeric version (e.g. 20 or 20.11.0)");
+                }
+                project.setNodeVersion(value);
+            }
+            default -> throw ApiException.badRequest("INVALID_FIX_SETTING",
+                    "Unsupported settingKey: " + req.settingKey());
+        }
+
+        project.setUpdatedAt(Instant.now());
+        project = projectRepository.save(project);
+
+        DeploymentEntity source = owned.deployment();
+        DeploymentEntity created = createQueuedDeployment(
+                project,
+                "FIX_RETRY",
+                source.getBranch(),
+                source.getCommitSha(),
+                "Fix " + key + " -> " + (value.isEmpty() ? "(default)" : value)
+        );
+        queuePublisher.publish(new QueueContract.BuildJobMessage(
+                created.getId().toString(),
+                project.getId().toString(),
+                project.getSlug(),
+                created.getSeq(),
+                QueueContract.SourceType.GIT,
+                project.getRepoUrl(),
+                created.getBranch(),
+                created.getCommitSha(),
+                null,
+                project.getRootDir(),
+                project.getBuildCmd(),
+                project.getOutputDir(),
+                project.getNodeVersion(),
+                1
+        ));
+        ProjectCurrentEntity current = projectCurrentRepository.findById(project.getId()).orElse(null);
+        return toResponse(project, created, current, false);
+    }
+
+    @Transactional(readOnly = true)
+    public ReadinessScore getReadiness(UUID userId, UUID deploymentId) {
+        OwnedDeployment owned = requireOwnedDeployment(userId, deploymentId);
+        ProjectEntity project = owned.project();
+        DeploymentEntity d = owned.deployment();
+        List<PreDeployWarning> warnings = parseWarnings(d.getWarningsJson());
+        ErrorDiagnosis diagnosis = null;
+        if (d.getStatus() == DeploymentStatus.FAILED || d.getStatus() == DeploymentStatus.TIMED_OUT) {
+            diagnosis = ErrorExplainer.explain(d.getErrorCode(), loadCombinedLog(d.getId()), project.getOutputDir());
+        }
+        boolean hasLockfile = warnings.stream()
+                .noneMatch(w -> w != null && "MISSING_LOCKFILE".equalsIgnoreCase(w.code()));
+        return ReadinessScorer.score(warnings, diagnosis, project.isAutoDeploy(), hasLockfile);
+    }
+
+    @Transactional(readOnly = true)
+    public DeploymentComparison compareDeployment(UUID userId, UUID deploymentId) {
+        OwnedDeployment owned = requireOwnedDeployment(userId, deploymentId);
+        ProjectEntity project = owned.project();
+        DeploymentEntity current = owned.deployment();
+
+        DeploymentEntity lastReady = deploymentRepository.findByProjectIdOrderBySeqDesc(project.getId()).stream()
+                .filter(d -> d.getSeq() < current.getSeq() && d.getStatus() == DeploymentStatus.READY)
+                .findFirst()
+                .orElse(null);
+
+        DeploymentComparison.Snapshot currentSnap = toSnapshot(project, current);
+        DeploymentComparison.Snapshot lastReadySnap = lastReady == null ? null : toSnapshot(project, lastReady);
+        return DeploymentComparator.compare(currentSnap, lastReadySnap);
+    }
+
+    private DeploymentComparison.Snapshot toSnapshot(ProjectEntity project, DeploymentEntity d) {
+        return new DeploymentComparison.Snapshot(
+                d.getId().toString(),
+                d.getSeq(),
+                d.getCommitSha(),
+                d.getBranch(),
+                project.getFramework(),
+                project.getRootDir(),
+                project.getBuildCmd(),
+                project.getOutputDir(),
+                project.getNodeVersion(),
+                d.getErrorCode(),
+                d.getDurationMs(),
+                parseWarnings(d.getWarningsJson())
+        );
+    }
+
+    private static void validateSafeRelativePath(String key, String value) {
+        if (value == null || value.isBlank()) {
+            throw ApiException.badRequest("INVALID_FIX_SETTING", key + " cannot be blank");
+        }
+        if (value.indexOf('\0') >= 0 || value.startsWith("/") || value.startsWith("\\")) {
+            throw ApiException.badRequest("INVALID_FIX_SETTING", key + " must be a relative path");
+        }
+        String normalized = value.replace('\\', '/');
+        for (String part : normalized.split("/")) {
+            if ("..".equals(part)) {
+                throw ApiException.badRequest("INVALID_FIX_SETTING", key + " must not contain '..'");
+            }
+        }
     }
 
     @Transactional(readOnly = true)

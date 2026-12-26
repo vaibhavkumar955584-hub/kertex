@@ -1,20 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, Clock, Copy, ExternalLink, RotateCcw, XCircle } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
+import { DeploymentCompareCard } from "@/components/DeploymentCompareCard";
 import { ErrorExplainerCard } from "@/components/ErrorExplainerCard";
 import { LogViewer } from "@/components/LogViewer";
 import { PreDeployWarningsCard } from "@/components/PreDeployWarningsCard";
+import { ReadinessScoreCard } from "@/components/ReadinessScoreCard";
 import { StatusBadge } from "@/components/StatusBadge";
 import { apiClient } from "@/lib/api-client";
+import { compareDeployments, computeReadinessScore } from "@/lib/readiness";
 import type { Deployment, QuickFixAction } from "@/lib/types";
 
 export default function DeploymentDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const [deployment, setDeployment] = useState<Deployment | null>(null);
+  const [lastReadyDeployment, setLastReadyDeployment] = useState<Deployment | null>(null);
   const [loading, setLoading] = useState(true);
   const [highlightedLine, setHighlightedLine] = useState<number | null>(null);
   const [actionBusy, setActionBusy] = useState<"cancel" | "rollback" | null>(null);
@@ -34,8 +39,20 @@ export default function DeploymentDetailPage() {
     let mounted = true;
     apiClient
       .getDeployment(params.id)
-      .then((d) => {
-        if (mounted) setDeployment(d);
+      .then(async (d) => {
+        if (!mounted) return;
+        setDeployment(d);
+        if (d) {
+          try {
+            const history = await apiClient.listDeployments(d.projectId);
+            if (!mounted) return;
+            const priorReady =
+              history.find((item) => item.id !== d.id && item.status === "READY") ?? null;
+            setLastReadyDeployment(priorReady);
+          } catch {
+            if (mounted) setLastReadyDeployment(null);
+          }
+        }
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -44,6 +61,19 @@ export default function DeploymentDetailPage() {
       mounted = false;
     };
   }, [params.id]);
+
+  const readiness = useMemo(
+    () =>
+      deployment
+        ? computeReadinessScore(deployment.warnings, deployment.diagnosis, true)
+        : null,
+    [deployment],
+  );
+
+  const comparison = useMemo(
+    () => (deployment ? compareDeployments(deployment, lastReadyDeployment) : null),
+    [deployment, lastReadyDeployment],
+  );
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -80,7 +110,7 @@ export default function DeploymentDetailPage() {
     }
   };
 
-  const handleApplyQuickFix = async (action: QuickFixAction) => {
+  const handleApplyQuickFix = async (action: QuickFixAction, redeploy = false) => {
     if (!deployment) return;
     setErrorBanner(null);
     const normalizedKey = normalizeSettingKey(action.settingKey);
@@ -96,6 +126,11 @@ export default function DeploymentDetailPage() {
       setDeployment((prev) =>
         prev ? { ...prev, [normalizedKey]: action.suggestedValue } : prev,
       );
+      if (redeploy) {
+        const next = await apiClient.triggerRedeploy(deployment.projectId);
+        router.push(`/deployments/${next.id}`);
+        return;
+      }
       showToast(`Updated ${normalizedKey} to "${action.suggestedValue}". Redeploy to verify.`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to apply quick fix.";
@@ -339,6 +374,17 @@ export default function DeploymentDetailPage() {
                 deployment={deployment}
                 onJumpToLine={(line) => setHighlightedLine(line)}
                 onApplyQuickFix={handleApplyQuickFix}
+              />
+            )}
+
+            {/* Deploy Readiness Score Card */}
+            {readiness && <ReadinessScoreCard readiness={readiness} />}
+
+            {/* Compare vs Last Green Deploy (when failed) */}
+            {deployment.status === "FAILED" && comparison && (
+              <DeploymentCompareCard
+                comparison={comparison}
+                currentCommitSha={deployment.commitSha}
               />
             )}
 

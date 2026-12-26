@@ -182,4 +182,10 @@ public final class ApiDtos {
             DeploymentStatus status,
             String previewUrl
     ) {}
+
+    public record ApplyFixAndRetryRequest(
+            @NotBlank(message = "settingKey is required")
+            String settingKey,
+            String suggestedValue
+    ) {}
 }

@@ -1,14 +1,20 @@
 package com.kertex.api.controller;
 
+import com.kertex.api.dto.ApiDtos.ApplyFixAndRetryRequest;
 import com.kertex.api.dto.ApiDtos.DeploymentResponse;
 import com.kertex.api.security.CurrentUser;
 import com.kertex.api.service.DeploymentService;
 import com.kertex.api.service.LogStreamService;
+import com.kertex.common.DeploymentComparison;
+import com.kertex.common.ReadinessScore;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -58,5 +64,24 @@ public class DeploymentController {
     @PostMapping("/{id}/rollback")
     public DeploymentResponse rollback(@PathVariable UUID id) {
         return deploymentService.rollbackToDeployment(CurrentUser.requireId(), id);
+    }
+
+    @PostMapping("/{id}/apply-fix-and-retry")
+    public ResponseEntity<DeploymentResponse> applyFixAndRetry(
+            @PathVariable UUID id,
+            @Valid @RequestBody ApplyFixAndRetryRequest req
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(deploymentService.applyFixAndRetry(CurrentUser.requireId(), id, req));
+    }
+
+    @GetMapping("/{id}/readiness")
+    public ReadinessScore readiness(@PathVariable UUID id) {
+        return deploymentService.getReadiness(CurrentUser.requireId(), id);
+    }
+
+    @GetMapping("/{id}/compare")
+    public DeploymentComparison compare(@PathVariable UUID id) {
+        return deploymentService.compareDeployment(CurrentUser.requireId(), id);
     }
 }
