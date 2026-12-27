@@ -61,6 +61,10 @@ function easeInOutSine(t: number): number {
   return -(Math.cos(Math.PI * t) - 1) / 2;
 }
 
+function THREE_CLAMP01(t: number): number {
+  return Math.min(Math.max(t, 0), 1);
+}
+
 function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
 }
@@ -118,18 +122,31 @@ export function Logo3D({ size = 340, className = "" }: Logo3DProps) {
     };
   }, []);
 
-  // Full-hero 5s flight trajectory (right corner -> LEFT -> back RIGHT resting spot)
-  // + spawns loose falling feathers (tutte pankh) along the flight track!
+  // Full-hero 5s infinity (∞) flight trajectory:
+  // starts below left navbar -> sweeps down through hero in a smooth ∞ loop -> lands at real resting spot (0, 0)
+  // + spawns loose falling feathers (tutte pankh) along the ∞ track!
   useEffect(() => {
     const el = flightWrapRef.current;
     if (!el || reducedMotion || webglReady === false) return;
 
     const isMobile = window.innerWidth < 768;
-    const startX = isMobile ? window.innerWidth * 0.36 : window.innerWidth * 0.22;
-    const leftX = isMobile ? -window.innerWidth * 0.32 : -window.innerWidth * 0.54;
-    // Start strictly BELOW the navbar + progress bar so the K never hides behind them
-    const startY = isMobile ? 6 : 12;
-    const midY = isMobile ? 20 : 28;
+    const ampX = isMobile ? window.innerWidth * 0.34 : window.innerWidth * 0.3;
+    const ampY = isMobile ? 54 : 88;
+    const centerX = isMobile ? 0 : -window.innerWidth * 0.2;
+    const centerY = isMobile ? 16 : 36;
+
+    // Parametric lemniscate (∞ shape), shifted so start is on the left below navbar
+    // and eased cleanly into exact resting spot (0, 0) at end of 5s flight.
+    const infinityPoint = (u: number) => {
+      const theta = Math.PI + u * Math.PI * 2; // starts on the left (-ampX), sweeps ∞
+      const sinT = Math.sin(theta);
+      const cosT = Math.cos(theta);
+      const denom = 1 + sinT * sinT;
+      return {
+        x: centerX + (ampX * cosT) / denom,
+        y: centerY + (ampY * sinT * cosT) / denom,
+      };
+    };
 
     let rafId = 0;
     let lastFeatherSpawn = 0;
@@ -148,19 +165,17 @@ export function Logo3D({ size = 340, className = "" }: Logo3DProps) {
       let y = 0;
       let sc = 1;
 
-      if (elapsed < 2.2) {
-        const u = elapsed / 2.2;
+      if (elapsed < 4.15) {
+        const u = elapsed / 4.15;
         const e = easeInOutSine(u);
-        x = startX + (leftX - startX) * e;
-        y = startY + (midY - startY) * e + Math.sin(u * Math.PI) * 26;
-        sc = 0.9 + u * 0.06;
-      } else if (elapsed < 4.15) {
-        const u = (elapsed - 2.2) / 1.95;
-        const e = easeOutCubic(u);
-        x = leftX * (1 - e);
-        y = midY * (1 - e) + Math.sin(u * Math.PI) * 18;
-        sc = 0.96 + e * 0.04;
+        const pt = infinityPoint(e);
+        // Smoothly pull the tail of the ∞ loop right into the real resting location (0, 0)
+        const homeBlend = Math.pow(THREE_CLAMP01((u - 0.72) / 0.28), 2);
+        x = pt.x * (1 - homeBlend);
+        y = Math.max(8, pt.y) * (1 - homeBlend);
+        sc = 0.92 + e * 0.08;
       } else {
+        // Touchdown micro-settle at exact (0, 0)
         const u = Math.min((elapsed - 4.15) / 0.85, 1);
         const damp = Math.exp(-5 * u);
         y = Math.sin(u * Math.PI * 2) * damp * 10;
