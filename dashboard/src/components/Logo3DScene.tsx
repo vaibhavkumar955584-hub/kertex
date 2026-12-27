@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Center, OrbitControls } from "@react-three/drei";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import tracedData from "./kestrelPaths.json";
@@ -168,15 +169,24 @@ function KestrelBirdMesh({
       return;
     }
 
+    let idleResetTimer: number | null = null;
+
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
       const nx = (e.clientX / window.innerWidth) * 2 - 1;
       const ny = (e.clientY / window.innerHeight) * 2 - 1;
       targetTiltRef.current.y = nx * MAX_TILT_RAD;
       targetTiltRef.current.x = ny * MAX_TILT_RAD;
+
+      if (idleResetTimer !== null) window.clearTimeout(idleResetTimer);
+      idleResetTimer = window.setTimeout(() => {
+        targetTiltRef.current.x = 0;
+        targetTiltRef.current.y = 0;
+      }, 800);
     };
 
     const onLeave = () => {
+      if (idleResetTimer !== null) window.clearTimeout(idleResetTimer);
       targetTiltRef.current.x = 0;
       targetTiltRef.current.y = 0;
     };
@@ -184,6 +194,7 @@ function KestrelBirdMesh({
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerleave", onLeave);
     return () => {
+      if (idleResetTimer !== null) window.clearTimeout(idleResetTimer);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerleave", onLeave);
     };
@@ -468,6 +479,77 @@ function KestrelBirdMesh({
   );
 }
 
+const HOME_CAM_POS = new THREE.Vector3(0, 0, 8.2);
+const HOME_TARGET = new THREE.Vector3(0, 0, 0);
+
+function ResettingOrbitControls({
+  active,
+  reducedMotion,
+}: {
+  active: boolean;
+  reducedMotion: boolean;
+}) {
+  const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const { camera } = useThree();
+  const draggingRef = useRef(false);
+  const resettingRef = useRef(false);
+  const resetTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
+    };
+  }, []);
+
+  useFrame((_, rawDelta) => {
+    const controls = controlsRef.current;
+    if (!controls || reducedMotion) return;
+    if (draggingRef.current || !resettingRef.current) return;
+
+    const dt = Math.min(rawDelta, 0.05);
+    const alpha = 1 - Math.exp(-5.5 * dt);
+    camera.position.lerp(HOME_CAM_POS, alpha);
+    controls.target.lerp(HOME_TARGET, alpha);
+    controls.update();
+
+    if (
+      camera.position.distanceTo(HOME_CAM_POS) < 0.01 &&
+      controls.target.distanceTo(HOME_TARGET) < 0.01
+    ) {
+      camera.position.copy(HOME_CAM_POS);
+      controls.target.copy(HOME_TARGET);
+      controls.update();
+      resettingRef.current = false;
+    }
+  });
+
+  return (
+    <OrbitControls
+      ref={controlsRef}
+      enableZoom={false}
+      enablePan={false}
+      enableDamping
+      dampingFactor={0.08}
+      autoRotate={false}
+      onStart={() => {
+        draggingRef.current = true;
+        resettingRef.current = false;
+        if (resetTimerRef.current !== null) {
+          window.clearTimeout(resetTimerRef.current);
+          resetTimerRef.current = null;
+        }
+      }}
+      onEnd={() => {
+        draggingRef.current = false;
+        if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = window.setTimeout(() => {
+          resettingRef.current = true;
+        }, 600);
+      }}
+    />
+  );
+}
+
 interface Logo3DSceneProps {
   onError: () => void;
   active: boolean;
@@ -521,14 +603,7 @@ export default function Logo3DScene({
         reducedMotion={reducedMotion}
       />
 
-      <OrbitControls
-        enableZoom={false}
-        enablePan={false}
-        enableDamping
-        dampingFactor={0.08}
-        autoRotate={!reducedMotion && active}
-        autoRotateSpeed={1.6}
-      />
+      <ResettingOrbitControls active={active} reducedMotion={reducedMotion} />
     </Canvas>
   );
 }
