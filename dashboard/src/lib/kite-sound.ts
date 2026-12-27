@@ -62,15 +62,13 @@ function scheduleKiteCall(
   vibrato.stop(startAt + duration + 0.02);
 }
 
-export function playKiteFlightSound(durationSec = 5.0): () => void {
-  // Optional: if user adds a royalty-free MP3 at dashboard/public/audio/kite.mp3, play it directly.
-  if (typeof window !== "undefined" && typeof Audio !== "undefined") {
-    let mp3Stopped = false;
+export function playKiteFlightSound(durationSec = 5.0, customAudioUrl?: string): () => void {
+  // Play custom royalty-free MP3 synchronously when provided (e.g. /audio/kite.mp3 once added).
+  if (customAudioUrl && typeof window !== "undefined" && typeof Audio !== "undefined") {
+    let stopped = false;
     let fallbackStop: (() => void) | null = null;
-    const audio = new Audio("/audio/kite.mp3");
-    audio.volume = 0.55;
-    audio.preload = "auto";
-
+    const audio = new Audio(customAudioUrl);
+    audio.volume = 0.6;
     const stopAtEnd = window.setTimeout(() => {
       try {
         audio.pause();
@@ -79,16 +77,12 @@ export function playKiteFlightSound(durationSec = 5.0): () => void {
         // ignore
       }
     }, durationSec * 1000);
-
     audio.play().catch(() => {
       window.clearTimeout(stopAtEnd);
-      if (!mp3Stopped) {
-        fallbackStop = playProceduralKiteSound(durationSec);
-      }
+      if (!stopped) fallbackStop = playProceduralKiteSound(durationSec);
     });
-
     return () => {
-      mp3Stopped = true;
+      stopped = true;
       window.clearTimeout(stopAtEnd);
       try {
         audio.pause();
@@ -98,6 +92,7 @@ export function playKiteFlightSound(durationSec = 5.0): () => void {
       fallbackStop?.();
     };
   }
+  // Default: start Web Audio synchronously so user-gesture unlock succeeds instantly without a 404 delay.
   return playProceduralKiteSound(durationSec);
 }
 
