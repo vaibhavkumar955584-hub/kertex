@@ -60,7 +60,7 @@ export function UserBadge() {
   return (
     <div className="flex shrink-0 items-center gap-1.5">
       <Link
-        href="/settings/tokens"
+        href="/settings"
         className="hidden h-8 items-center gap-1.5 rounded border border-border bg-surface px-2.5 font-mono text-xs text-fg-muted transition-colors hover:border-border-strong hover:text-fg sm:inline-flex"
       >
         {me.avatarUrl && (
