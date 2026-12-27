@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface Logo3DProps {
   size?: number;
@@ -44,31 +44,127 @@ function hasWebGL(): boolean {
 }
 
 export function Logo3D({ size = 340, className = "" }: Logo3DProps) {
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const hoveredRef = useRef(false);
+  const scrollProgressRef = useRef(0);
+  const spinRequestRef = useRef(0);
+
   const [webglReady, setWebglReady] = useState<boolean | null>(null);
   const [failed, setFailed] = useState(false);
+  const [inView, setInView] = useState(true);
+  const [tabVisible, setTabVisible] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
     setWebglReady(hasWebGL());
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mq.matches);
+    const onMqChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener("change", onMqChange);
+    return () => mq.removeEventListener("change", onMqChange);
   }, []);
 
+  // Pause rendering when off screen
+  useEffect(() => {
+    const el = wrapperRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]) {
+          setInView(entries[0].isIntersecting);
+        }
+      },
+      { threshold: 0.01 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Pause rendering when tab is hidden
+  useEffect(() => {
+    const onVisibility = () => {
+      setTabVisible(!document.hidden);
+    };
+    onVisibility();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  // Passive scroll progress over hero: 0 -> 1
+  useEffect(() => {
+    const el = wrapperRef.current;
+    const updateScroll = () => {
+      if (reducedMotion) {
+        scrollProgressRef.current = 0;
+        if (el) el.style.opacity = "1";
+        return;
+      }
+      const denom = Math.max(window.innerHeight * 0.75, 420);
+      const p = Math.min(Math.max(window.scrollY / denom, 0), 1);
+      scrollProgressRef.current = p;
+      if (el) {
+        el.style.opacity = (1 - p * 0.45).toFixed(3);
+      }
+    };
+
+    updateScroll();
+    window.addEventListener("scroll", updateScroll, { passive: true });
+    window.addEventListener("resize", updateScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateScroll);
+      window.removeEventListener("resize", updateScroll);
+    };
+  }, [reducedMotion]);
+
+  const handleClick = () => {
+    if (reducedMotion) return;
+    spinRequestRef.current += 1;
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      handleClick();
+    }
+  };
+
   const aspectHeight = Math.round(size * (538 / 653));
+  const isActive = inView && tabVisible;
 
   return (
     <div
+      ref={wrapperRef}
       style={{
         width: "100%",
         maxWidth: size,
         aspectRatio: "653 / 538",
         minHeight: Math.min(aspectHeight, 180),
+        opacity: 1,
       }}
-      className={`relative inline-flex shrink-0 select-none items-center justify-center bg-transparent ${className}`}
+      className={`relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center rounded bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${className}`}
       aria-label="Kertex 3D K bird mark"
       role="img"
+      tabIndex={0}
+      onClick={handleClick}
+      onKeyDown={handleKeyDown}
+      onPointerEnter={(e) => {
+        if (e.pointerType !== "touch") hoveredRef.current = true;
+      }}
+      onPointerLeave={() => {
+        hoveredRef.current = false;
+      }}
     >
       {webglReady === false || failed ? (
         <StaticFallback size={size} />
       ) : (
-        <Logo3DScene onError={() => setFailed(true)} />
+        <Logo3DScene
+          onError={() => setFailed(true)}
+          active={isActive}
+          reducedMotion={reducedMotion}
+          hoveredRef={hoveredRef}
+          scrollProgressRef={scrollProgressRef}
+          spinRequestRef={spinRequestRef}
+        />
       )}
     </div>
   );

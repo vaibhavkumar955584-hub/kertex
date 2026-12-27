@@ -9,6 +9,7 @@ import { BreakItYourselfDemo } from "@/components/landing/BreakItYourselfDemo";
 import { ScanYourRepoCard } from "@/components/landing/ScanYourRepoCard";
 import { WhoItsForTabs } from "@/components/landing/WhoItsForTabs";
 import { FrameworksShowcase } from "@/components/landing/FrameworksShowcase";
+import { ScrollReveal3D } from "@/components/landing/ScrollReveal3D";
 
 export default function LandingPage() {
   return (
@@ -60,21 +61,31 @@ export default function LandingPage() {
           </section>
 
           {/* 1. Why Kertex? comparison toggle */}
-          <WhyKertexComparison />
+          <ScrollReveal3D>
+            <WhyKertexComparison />
+          </ScrollReveal3D>
 
           {/* 2. Break it yourself interactive demo */}
-          <BreakItYourselfDemo />
+          <ScrollReveal3D>
+            <BreakItYourselfDemo />
+          </ScrollReveal3D>
 
           {/* 3. Scan your repo -> /new?repo=owner/repo (no auto-deploy) */}
-          <ScanYourRepoCard />
+          <ScrollReveal3D>
+            <ScanYourRepoCard />
+          </ScrollReveal3D>
 
           {/* 4. Who it's for tabs */}
-          <WhoItsForTabs />
+          <ScrollReveal3D>
+            <WhoItsForTabs />
+          </ScrollReveal3D>
 
           {/* Supported frameworks (compact reference) */}
-          <section className="flex flex-col gap-5 border-t border-border pt-8">
-            <FrameworksShowcase />
-          </section>
+          <ScrollReveal3D>
+            <section className="flex flex-col gap-5 border-t border-border pt-8">
+              <FrameworksShowcase />
+            </section>
+          </ScrollReveal3D>
         </div>
       </main>
 
