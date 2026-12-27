@@ -83,7 +83,7 @@ public class PromotionService {
             current.setSeq(target.getSeq());
             current.setPinned(false);
             current.setUpdatedAt(Instant.now());
-            projectCurrentRepository.save(current);
+            projectCurrentRepository.saveAndFlush(current);
 
             return new PromoteDeploymentResponse(decision, deploymentService.getDeployment(userId, deploymentId));
         }

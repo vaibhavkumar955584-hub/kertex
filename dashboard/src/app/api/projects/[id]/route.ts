@@ -6,6 +6,7 @@ import {
   getAuthenticatedWorkspaceUser,
   getProjectEnvKeys,
   handleRouteError,
+  isSafeRelativeDir,
   mapProjectRow,
 } from "../../_lib/helpers";
 
@@ -68,26 +69,45 @@ export async function PATCH(
 
     const rootDir =
       body.rootDir !== undefined ? String(body.rootDir).trim() || "." : String(existing.root_dir ?? ".");
+    if (!isSafeRelativeDir(rootDir) || rootDir.length > 200) {
+      return apiError("INVALID_SETTING", "rootDir must be a safe relative path without '..'.", 400);
+    }
+
     const buildCmd =
       body.buildCmd !== undefined
         ? String(body.buildCmd)
         : body.buildCommand !== undefined
           ? String(body.buildCommand)
           : String(existing.build_cmd ?? "");
+    if (buildCmd.length > 500 || buildCmd.includes("\0")) {
+      return apiError("INVALID_SETTING", "buildCmd must be at most 500 characters.", 400);
+    }
+
     const outputDir =
       body.outputDir !== undefined
         ? String(body.outputDir).trim() || "dist"
         : String(existing.output_dir ?? "dist");
+    if (!isSafeRelativeDir(outputDir) || outputDir.length > 200) {
+      return apiError("INVALID_SETTING", "outputDir must be a safe relative path without '..'.", 400);
+    }
+
     const nodeVersion =
       body.nodeVersion !== undefined
         ? String(body.nodeVersion).trim() || "22.x"
         : String(existing.node_version ?? "22.x");
+    if (!/^\d{2}(?:\.\d+|x|\.x)$/.test(nodeVersion)) {
+      return apiError("INVALID_SETTING", "nodeVersion must look like '22.x', '20.x', or '18.x'.", 400);
+    }
+
     const autoDeploy =
       body.autoDeploy !== undefined ? Boolean(body.autoDeploy) : Boolean(existing.auto_deploy);
     const defaultBranch =
       body.defaultBranch !== undefined
         ? String(body.defaultBranch).trim() || "main"
         : String(existing.default_branch ?? "main");
+    if (defaultBranch.length > 120 || /[\s\0\\]/.test(defaultBranch) || defaultBranch.includes("..")) {
+      return apiError("INVALID_SETTING", "defaultBranch contains invalid characters.", 400);
+    }
 
     const sql = getDb();
     await sql`

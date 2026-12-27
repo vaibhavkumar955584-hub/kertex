@@ -20,6 +20,14 @@ export async function GET(req: NextRequest) {
       return NextResponse.json([]);
     }
 
+    if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(owner)) {
+      return apiError(
+        "INVALID_OWNER",
+        "GitHub username or organization must contain only letters, numbers, or single hyphens.",
+        400,
+      );
+    }
+
     const repos = await listGitHubReposForOwner(owner);
     return NextResponse.json(repos);
   } catch (err) {

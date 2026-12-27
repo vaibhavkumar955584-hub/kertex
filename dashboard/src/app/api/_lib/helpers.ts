@@ -25,16 +25,31 @@ export function handleRouteError(err: unknown, fallbackMessage = "Internal serve
   return apiError("INTERNAL_ERROR", message || fallbackMessage, 500);
 }
 
+export function isSafeRelativeDir(value: string): boolean {
+  if (!value || value.includes("\0") || value.includes("\\")) return false;
+  if (value.startsWith("/")) return false;
+  const segments = value.split("/");
+  return segments.every((seg) => seg !== "..");
+}
+
 export function normalizeRepoFullName(input: string): string | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
+
+  const isSafeSegment = (s: string) =>
+    Boolean(s) &&
+    s !== "." &&
+    s !== ".." &&
+    !s.includes("..") &&
+    /^[A-Za-z0-9_.-]+$/.test(s);
 
   // Match full GitHub URL: https://github.com/owner/repo(.git)?
   const urlMatch = trimmed.match(/^https?:\/\/github\.com\/([^/\s]+)\/([^/\s#?]+)/i);
   if (urlMatch) {
     const owner = urlMatch[1];
     const repo = urlMatch[2].replace(/\.git$/i, "");
-    if (owner && repo) return `${owner}/${repo}`;
+    if (isSafeSegment(owner) && isSafeSegment(repo)) return `${owner}/${repo}`;
+    return null;
   }
 
   // Match owner/repo
@@ -42,7 +57,8 @@ export function normalizeRepoFullName(input: string): string | null {
   if (slugMatch) {
     const owner = slugMatch[1];
     const repo = slugMatch[2].replace(/\.git$/i, "");
-    if (owner && repo) return `${owner}/${repo}`;
+    if (isSafeSegment(owner) && isSafeSegment(repo)) return `${owner}/${repo}`;
+    return null;
   }
 
   return null;

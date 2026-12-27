@@ -6,6 +6,7 @@ import {
   apiError,
   getAuthenticatedWorkspaceUser,
   handleRouteError,
+  isSafeRelativeDir,
   mapProjectRow,
   normalizeRepoFullName,
 } from "../_lib/helpers";
@@ -123,14 +124,29 @@ export async function POST(req: NextRequest) {
     const name = String(body.name ?? slug).trim().slice(0, 120) || slug;
     const repoUrl = `https://github.com/${repoFullName}`;
     const defaultBranch = String(body.defaultBranch ?? "main").trim() || "main";
+    if (defaultBranch.length > 120 || /[\s\0\\]/.test(defaultBranch) || defaultBranch.includes("..")) {
+      return apiError("INVALID_SETTING", "defaultBranch contains invalid characters.", 400);
+    }
     const frameworkRaw = String(body.framework ?? "VITE").toUpperCase();
     const framework = ALLOWED_FRAMEWORKS.has(frameworkRaw) ? frameworkRaw : "VITE";
     const pmRaw = String(body.packageManager ?? "NPM").toUpperCase();
     const packageManager = ALLOWED_PACKAGE_MANAGERS.has(pmRaw) ? pmRaw : "NPM";
     const rootDir = String(body.rootDir ?? ".").trim() || ".";
+    if (!isSafeRelativeDir(rootDir) || rootDir.length > 200) {
+      return apiError("INVALID_SETTING", "rootDir must be a safe relative path without '..'.", 400);
+    }
     const buildCmd = String(body.buildCmd ?? body.buildCommand ?? (framework === "PLAIN_HTML" ? "" : "npm run build"));
+    if (buildCmd.length > 500 || buildCmd.includes("\0")) {
+      return apiError("INVALID_SETTING", "buildCmd must be at most 500 characters.", 400);
+    }
     const outputDir = String(body.outputDir ?? "dist").trim() || "dist";
+    if (!isSafeRelativeDir(outputDir) || outputDir.length > 200) {
+      return apiError("INVALID_SETTING", "outputDir must be a safe relative path without '..'.", 400);
+    }
     const nodeVersion = String(body.nodeVersion ?? "22.x").trim() || "22.x";
+    if (!/^\d{2}(?:\.\d+|x|\.x)$/.test(nodeVersion)) {
+      return apiError("INVALID_SETTING", "nodeVersion must look like '22.x', '20.x', or '18.x'.", 400);
+    }
     const autoDeploy = body.autoDeploy === undefined ? true : Boolean(body.autoDeploy);
 
     const projectId = crypto.randomUUID();

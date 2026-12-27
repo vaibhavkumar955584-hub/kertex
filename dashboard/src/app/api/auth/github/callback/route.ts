@@ -109,8 +109,8 @@ export async function GET(req: NextRequest) {
     return redirectWithError(origin, "github_user_fetch_failed");
   }
 
-  const email =
-    ghUser.email?.trim().toLowerCase() || (await fetchPrimaryVerifiedEmail(tokenJson.access_token));
+  // Only trust verified emails from /user/emails (never ghUser.email from /user, which can be unverified).
+  const email = await fetchPrimaryVerifiedEmail(tokenJson.access_token);
   const displayName = ghUser.name?.trim() || ghUser.login;
   const avatarUrl = ghUser.avatar_url?.trim() || null;
 
