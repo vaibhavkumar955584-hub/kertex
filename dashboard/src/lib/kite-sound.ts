@@ -1,7 +1,7 @@
 /**
- * Procedural Web Audio synthesizer for a soft kite-bird soaring sound:
- * rushing bandpass-filtered wind, subtle wing-flap pulses, and a gentle touchdown thud.
- * Zero external audio assets required; fails silently if blocked by browser autoplay policy.
+ * Kite-bird flight audio: tries optional royalty-free /audio/kite.mp3 first if present,
+ * otherwise synthesizes a crisp 3-call kite "chi-chi / kii-eer" sequence over rushing wind
+ * and a soft touchdown thump via Web Audio API. Fails silently if blocked by autoplay policy.
  */
 
 let sharedCtx: AudioContext | null = null;
@@ -18,6 +18,50 @@ function getAudioContext(): AudioContext | null {
   return sharedCtx;
 }
 
+function scheduleKiteCall(
+  ctx: AudioContext,
+  startAt: number,
+  duration: number,
+  startFreq: number,
+  endFreq: number,
+  peakGain: number,
+) {
+  const osc = ctx.createOscillator();
+  const vibrato = ctx.createOscillator();
+  const vibGain = ctx.createGain();
+  const gain = ctx.createGain();
+  const filter = ctx.createBiquadFilter();
+
+  osc.type = "sawtooth";
+  osc.frequency.setValueAtTime(startFreq, startAt);
+  osc.frequency.exponentialRampToValueAtTime(endFreq, startAt + duration);
+
+  // Subtle bird trill / flutter on the call
+  vibrato.type = "sine";
+  vibrato.frequency.setValueAtTime(24, startAt);
+  vibGain.gain.setValueAtTime(42, startAt);
+  vibrato.connect(vibGain);
+  vibGain.connect(osc.frequency);
+
+  filter.type = "bandpass";
+  filter.Q.setValueAtTime(5.2, startAt);
+  filter.frequency.setValueAtTime((startFreq + endFreq) * 0.55, startAt);
+
+  gain.gain.setValueAtTime(0.0001, startAt);
+  gain.gain.exponentialRampToValueAtTime(peakGain, startAt + 0.045);
+  gain.gain.exponentialRampToValueAtTime(peakGain * 0.72, startAt + duration * 0.55);
+  gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(startAt);
+  osc.stop(startAt + duration + 0.02);
+  vibrato.start(startAt);
+  vibrato.stop(startAt + duration + 0.02);
+}
+
 export function playKiteFlightSound(durationSec = 5.0): () => void {
   const ctx = getAudioContext();
   if (!ctx) return () => {};
@@ -31,12 +75,12 @@ export function playKiteFlightSound(durationSec = 5.0): () => void {
   const now = ctx.currentTime;
   const master = ctx.createGain();
   master.gain.setValueAtTime(0.0001, now);
-  master.gain.exponentialRampToValueAtTime(0.18, now + 0.35);
-  master.gain.setValueAtTime(0.16, now + durationSec * 0.65);
+  master.gain.exponentialRampToValueAtTime(0.14, now + 0.35);
+  master.gain.setValueAtTime(0.12, now + durationSec * 0.65);
   master.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
   master.connect(ctx.destination);
 
-  // 1. Pink-ish noise buffer for soft wind / kite rushing sound
+  // Soft pink-noise wind bed across the 5s flight
   const sampleRate = ctx.sampleRate;
   const bufferLen = Math.ceil(sampleRate * durationSec);
   const buffer = ctx.createBuffer(1, bufferLen, sampleRate);
@@ -45,70 +89,46 @@ export function playKiteFlightSound(durationSec = 5.0): () => void {
   for (let i = 0; i < bufferLen; i++) {
     const white = Math.random() * 2 - 1;
     last = (last + 0.04 * white) / 1.04;
-    data[i] = last * 2.2;
+    data[i] = last * 2.0;
   }
 
   const noise = ctx.createBufferSource();
   noise.buffer = buffer;
 
-  // Sweeping bandpass filter gives the "swoosh through air" kite feel
   const windFilter = ctx.createBiquadFilter();
   windFilter.type = "bandpass";
-  windFilter.Q.setValueAtTime(2.4, now);
-  windFilter.frequency.setValueAtTime(260, now);
-  windFilter.frequency.exponentialRampToValueAtTime(720, now + durationSec * 0.32);
-  windFilter.frequency.exponentialRampToValueAtTime(420, now + durationSec * 0.68);
-  windFilter.frequency.exponentialRampToValueAtTime(180, now + durationSec * 0.92);
-
-  // Gentle wing-flap amplitude modulation (LFO)
-  const lfo = ctx.createOscillator();
-  const lfoGain = ctx.createGain();
-  lfo.type = "sine";
-  lfo.frequency.setValueAtTime(2.4, now);
-  lfo.frequency.linearRampToValueAtTime(1.1, now + durationSec * 0.8);
-  lfoGain.gain.setValueAtTime(0.06, now);
-  lfo.connect(lfoGain);
-  lfoGain.connect(master.gain);
+  windFilter.Q.setValueAtTime(2.2, now);
+  windFilter.frequency.setValueAtTime(240, now);
+  windFilter.frequency.exponentialRampToValueAtTime(680, now + durationSec * 0.35);
+  windFilter.frequency.exponentialRampToValueAtTime(360, now + durationSec * 0.72);
+  windFilter.frequency.exponentialRampToValueAtTime(160, now + durationSec * 0.94);
 
   noise.connect(windFilter);
   windFilter.connect(master);
 
-  // 2. Soft low touchdown thump when the bird lands (~4.1s)
-  const landAt = now + durationSec * 0.82;
+  // 3-call realistic kite "chi-chi / kii-eer" vocal sequence
+  scheduleKiteCall(ctx, now + 0.35, 0.38, 2850, 1980, 0.085);
+  scheduleKiteCall(ctx, now + 0.92, 0.44, 2720, 1840, 0.075);
+  scheduleKiteCall(ctx, now + 2.05, 0.62, 2480, 1460, 0.062);
+
+  // Gentle low touchdown thump at landing (~4.05s)
+  const landAt = now + durationSec * 0.81;
   const thumpOsc = ctx.createOscillator();
   const thumpGain = ctx.createGain();
   thumpOsc.type = "sine";
-  thumpOsc.frequency.setValueAtTime(115, landAt);
-  thumpOsc.frequency.exponentialRampToValueAtTime(42, landAt + 0.18);
+  thumpOsc.frequency.setValueAtTime(112, landAt);
+  thumpOsc.frequency.exponentialRampToValueAtTime(40, landAt + 0.18);
   thumpGain.gain.setValueAtTime(0.0001, now);
-  thumpGain.gain.setValueAtTime(0.16, landAt);
+  thumpGain.gain.setValueAtTime(0.14, landAt);
   thumpGain.gain.exponentialRampToValueAtTime(0.0001, landAt + 0.22);
   thumpOsc.connect(thumpGain);
   thumpGain.connect(ctx.destination);
 
-  // 3. Subtle distant kite-bird high whistle / glide harmonic
-  const callAt = now + 0.55;
-  const callOsc = ctx.createOscillator();
-  const callGain = ctx.createGain();
-  callOsc.type = "triangle";
-  callOsc.frequency.setValueAtTime(1920, callAt);
-  callOsc.frequency.exponentialRampToValueAtTime(1280, callAt + 0.65);
-  callGain.gain.setValueAtTime(0.0001, now);
-  callGain.gain.setValueAtTime(0.0001, callAt);
-  callGain.gain.exponentialRampToValueAtTime(0.032, callAt + 0.08);
-  callGain.gain.exponentialRampToValueAtTime(0.0001, callAt + 0.7);
-  callOsc.connect(callGain);
-  callGain.connect(ctx.destination);
-
   try {
     noise.start(now);
     noise.stop(now + durationSec);
-    lfo.start(now);
-    lfo.stop(now + durationSec);
     thumpOsc.start(landAt);
     thumpOsc.stop(landAt + 0.25);
-    callOsc.start(callAt);
-    callOsc.stop(callAt + 0.72);
   } catch {
     // ignore start/stop edge errors
   }
@@ -116,9 +136,7 @@ export function playKiteFlightSound(durationSec = 5.0): () => void {
   return () => {
     try {
       noise.stop();
-      lfo.stop();
       thumpOsc.stop();
-      callOsc.stop();
       master.disconnect();
     } catch {
       // already stopped

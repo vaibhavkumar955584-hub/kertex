@@ -399,7 +399,7 @@ function KestrelBirdMesh({
         landX = inv * 2.2 - swoopX;
         landY = inv * 1.7 + swoopY;
         landZ = inv * -2.2 + Math.sin(glideU * Math.PI * 1.5) * inv * 0.6;
-        const baseScale = THREE.MathUtils.lerp(0.46, 1.0, glideE);
+        const baseScale = THREE.MathUtils.lerp(0.9, 1.0, glideE);
         landScaleX = baseScale;
         landScaleY = baseScale;
         landScaleZ = baseScale;
@@ -540,29 +540,9 @@ function KestrelBirdMesh({
         : 0;
     const wingPulse = Math.sin(t * 10.5) * wingBeatEnvelope;
 
-    // Animate real 3D flapping side feather wings (punkh) during flight, tuck smoothly to 0 on landing
-    const wingOpen =
-      !loadDoneRef.current && t < 4.35
-        ? t < 0.35
-          ? easeOutCubic(t / 0.35)
-          : t > 3.6
-            ? 1 - easeOutCubic(THREE.MathUtils.clamp((t - 3.6) / 0.75, 0, 1))
-            : 1
-        : 0;
-    const flapAngle = Math.sin(t * 9.5) * 0.48 * wingOpen;
-    if (leftWingRef.current) {
-      const ws = Math.max(0.001, wingOpen);
-      leftWingRef.current.scale.set(-ws, ws, ws);
-      leftWingRef.current.visible = wingOpen > 0.01;
-      leftWingRef.current.rotation.y = 0.25 + Math.abs(flapAngle) * 0.3;
-      leftWingRef.current.rotation.z = 0.2 + flapAngle;
-    }
-    if (rightWingRef.current) {
-      rightWingRef.current.scale.setScalar(Math.max(0.001, wingOpen));
-      rightWingRef.current.visible = wingOpen > 0.01;
-      rightWingRef.current.rotation.y = -0.25 - Math.abs(flapAngle) * 0.3;
-      rightWingRef.current.rotation.z = -0.2 - flapAngle;
-    }
+    // Hide attached side wings — loose falling feathers (tutte pankh) trail along the hero path instead
+    if (leftWingRef.current) leftWingRef.current.visible = false;
+    if (rightWingRef.current) rightWingRef.current.visible = false;
 
     for (let i = 0; i < pieces.length; i++) {
       const mesh = meshRefs.current[i];
@@ -580,8 +560,8 @@ function KestrelBirdMesh({
     }
   });
 
-  // Sized inside a generous bounding sphere so rotating 360° NEVER clips any wingtip
-  const scale = 3.9 / tracedData.width;
+  // Bold full-size K inside a generous bounding sphere so rotating 360° NEVER clips any wingtip
+  const scale = 4.55 / tracedData.width;
 
   return (
     <>
@@ -818,7 +798,7 @@ export default function Logo3DScene({
     <Canvas
       frameloop={frameloop}
       dpr={[1, 2]}
-      camera={{ position: [0, 0, 8.2], fov: 38 }}
+      camera={{ position: [0, 0, 8.4], fov: 38 }}
       gl={{
         alpha: true,
         antialias: true,
