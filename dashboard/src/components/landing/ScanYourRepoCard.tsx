@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Search } from "lucide-react";
+
+const GLIDE_EASE = [0.22, 1, 0.36, 1] as const;
 
 function parseOwnerRepo(input: string): string | null {
   const trimmed = input.trim();
@@ -43,17 +46,22 @@ export function ScanYourRepoCard() {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [shakeTick, setShakeTick] = useState(0);
+  const shouldReduceMotion = useReducedMotion();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = value.trim();
     if (!cleaned) {
       setError("Enter a GitHub repository like owner/repo.");
+      setShakeTick((n) => n + 1);
       return;
     }
     const parsed = parseOwnerRepo(cleaned);
     if (!parsed) {
       setError("Use the format owner/repo or a https://github.com/owner/repo URL.");
+      setShakeTick((n) => n + 1);
       return;
     }
     setError(null);
@@ -67,7 +75,17 @@ export function ScanYourRepoCard() {
       aria-labelledby="scan-repo-heading"
       className="scroll-mt-28 border-t border-border pt-8"
     >
-      <div className="rounded border border-border bg-surface p-5 sm:p-6">
+      <motion.div
+        animate={
+          shouldReduceMotion
+            ? { y: 0 }
+            : { y: focused ? -2 : 0 }
+        }
+        transition={{ duration: shouldReduceMotion ? 0 : 0.24, ease: GLIDE_EASE }}
+        className={`rounded border bg-surface p-5 transition-colors duration-200 sm:p-6 ${
+          focused ? "border-accent/60 shadow-sm" : "border-border"
+        }`}
+      >
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="max-w-lg">
             <h2 id="scan-repo-heading" className="text-lg font-semibold tracking-tight text-fg">
@@ -78,7 +96,15 @@ export function ScanYourRepoCard() {
             </p>
           </div>
 
-          <form
+          <motion.form
+            key={shakeTick}
+            initial={false}
+            animate={
+              shakeTick > 0 && !shouldReduceMotion
+                ? { x: [0, -5, 5, -3, 3, 0] }
+                : { x: 0 }
+            }
+            transition={{ duration: 0.28, ease: "easeInOut" }}
             onSubmit={handleSubmit}
             noValidate
             className="flex w-full max-w-lg flex-col gap-2 sm:flex-row"
@@ -91,6 +117,8 @@ export function ScanYourRepoCard() {
               <input
                 type="text"
                 value={value}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
                 onChange={(e) => {
                   setValue(e.target.value);
                   if (error) setError(null);
@@ -113,7 +141,7 @@ export function ScanYourRepoCard() {
               <span>{opening ? "Opening..." : "Open in import"}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
-          </form>
+          </motion.form>
         </div>
 
         {error && (
@@ -121,7 +149,7 @@ export function ScanYourRepoCard() {
             {error}
           </p>
         )}
-      </div>
+      </motion.div>
     </section>
   );
 }

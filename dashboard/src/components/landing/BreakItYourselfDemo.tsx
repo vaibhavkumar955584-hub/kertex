@@ -58,6 +58,8 @@ const SCENARIOS: MistakeScenario[] = [
 
 type Phase = "checking" | "failed" | "fixing" | "passed";
 
+const GLIDE_EASE = [0.22, 1, 0.36, 1] as const;
+
 export function BreakItYourselfDemo() {
   const [scenarioId, setScenarioId] = useState(SCENARIOS[0].id);
   const [phase, setPhase] = useState<Phase>("failed");
@@ -152,12 +154,20 @@ export function BreakItYourselfDemo() {
                 role="radio"
                 aria-checked={active}
                 onClick={() => selectScenario(item.id)}
-                className={`flex flex-col items-start gap-1 rounded border p-3.5 text-left transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.99] ${
+                className={`relative flex flex-col items-start gap-1 overflow-hidden rounded border p-3.5 pl-4 text-left transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.99] ${
                   active
                     ? "border-accent bg-accent-soft text-accent-soft-fg"
                     : "border-border bg-surface text-fg hover:border-border-strong hover:bg-surface-muted"
                 }`}
               >
+                {active && (
+                  <motion.span
+                    layoutId="mistake-active-bar"
+                    transition={{ duration: shouldReduceMotion ? 0 : 0.28, ease: GLIDE_EASE }}
+                    className="absolute inset-y-0 left-0 w-1 bg-accent"
+                    aria-hidden="true"
+                  />
+                )}
                 <span className="text-sm font-medium">{item.label}</span>
                 <span className="font-mono text-[11px] opacity-80">{item.ruleCode}</span>
               </button>
@@ -171,7 +181,11 @@ export function BreakItYourselfDemo() {
             <span className="font-mono text-xs text-fg-muted">
               sample-app · local demo data
             </span>
-            <span
+            <motion.span
+              key={phase}
+              initial={shouldReduceMotion ? false : { opacity: 0.6, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: GLIDE_EASE }}
               className={`inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-xs font-medium ${
                 phase === "passed"
                   ? "border-ready/40 bg-ready-soft text-ready-soft-fg"
@@ -196,16 +210,16 @@ export function BreakItYourselfDemo() {
                       ? "Passed"
                       : "Failed"}
               </span>
-            </span>
+            </motion.span>
           </div>
 
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={`${scenario.id}-${phase}`}
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
-              transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: "easeOut" }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.26, ease: GLIDE_EASE }}
               className="flex flex-col gap-3"
             >
               <div className="rounded border border-border bg-bg p-3.5 font-mono text-xs leading-6 text-fg-muted">

@@ -17,6 +17,8 @@ const RAW_LOG = [
   "21: Build exited with status 1",
 ];
 
+const GLIDE_EASE = [0.22, 1, 0.36, 1] as const;
+
 export function WhyKertexComparison() {
   const [mode, setMode] = useState<Mode>("with");
   const shouldReduceMotion = useReducedMotion();
@@ -49,13 +51,19 @@ export function WhyKertexComparison() {
             aria-selected={mode === "without"}
             aria-controls="panel-comparison"
             onClick={() => setMode("without")}
-            className={`inline-flex h-8 items-center rounded-sm px-3 text-xs font-medium transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] ${
-              mode === "without"
-                ? "bg-surface text-fg shadow-sm"
-                : "text-fg-muted hover:text-fg"
+            className={`relative inline-flex h-8 items-center rounded-sm px-3 text-xs font-medium transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] ${
+              mode === "without" ? "text-fg" : "text-fg-muted hover:text-fg"
             }`}
           >
-            Without pre-checks
+            {mode === "without" && (
+              <motion.span
+                layoutId="why-kertex-pill"
+                transition={{ duration: shouldReduceMotion ? 0 : 0.28, ease: GLIDE_EASE }}
+                className="absolute inset-0 rounded-sm bg-surface shadow-sm"
+                aria-hidden="true"
+              />
+            )}
+            <span className="relative z-10">Without pre-checks</span>
           </button>
           <button
             type="button"
@@ -64,13 +72,19 @@ export function WhyKertexComparison() {
             aria-selected={mode === "with"}
             aria-controls="panel-comparison"
             onClick={() => setMode("with")}
-            className={`inline-flex h-8 items-center rounded-sm px-3 text-xs font-medium transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] ${
-              mode === "with"
-                ? "bg-accent text-accent-fg shadow-sm"
-                : "text-fg-muted hover:text-fg"
+            className={`relative inline-flex h-8 items-center rounded-sm px-3 text-xs font-medium transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] ${
+              mode === "with" ? "text-accent-fg" : "text-fg-muted hover:text-fg"
             }`}
           >
-            With Kertex
+            {mode === "with" && (
+              <motion.span
+                layoutId="why-kertex-pill"
+                transition={{ duration: shouldReduceMotion ? 0 : 0.28, ease: GLIDE_EASE }}
+                className="absolute inset-0 rounded-sm bg-accent shadow-sm"
+                aria-hidden="true"
+              />
+            )}
+            <span className="relative z-10">With Kertex</span>
           </button>
         </div>
       </div>
@@ -95,10 +109,10 @@ export function WhyKertexComparison() {
           {mode === "without" ? (
             <motion.div
               key="without"
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
-              transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: "easeOut" }}
+              initial={shouldReduceMotion ? false : { opacity: 0, x: -14, scale: 0.985 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0, x: 10, scale: 0.99 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.28, ease: GLIDE_EASE }}
               className="p-4 sm:p-5"
             >
               <div className="rounded border border-border bg-bg p-4 font-mono text-xs leading-6 text-fg-muted">
@@ -118,10 +132,10 @@ export function WhyKertexComparison() {
           ) : (
             <motion.div
               key="with"
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
-              transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: "easeOut" }}
+              initial={shouldReduceMotion ? false : { opacity: 0, x: 14, scale: 0.985 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0, x: -10, scale: 0.99 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.28, ease: GLIDE_EASE }}
               className="grid grid-cols-1 gap-4 p-4 sm:p-5 lg:grid-cols-12"
             >
               <div className="flex flex-col gap-3 lg:col-span-6">

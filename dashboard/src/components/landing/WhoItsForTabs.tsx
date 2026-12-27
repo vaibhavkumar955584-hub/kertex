@@ -34,6 +34,8 @@ const AUDIENCES = [
   },
 ] as const;
 
+const GLIDE_EASE = [0.22, 1, 0.36, 1] as const;
+
 export function WhoItsForTabs() {
   const [activeId, setActiveId] = useState<(typeof AUDIENCES)[number]["id"]>("student");
   const shouldReduceMotion = useReducedMotion();
@@ -73,14 +75,20 @@ export function WhoItsForTabs() {
                 aria-selected={active}
                 aria-controls="who-tabpanel"
                 onClick={() => setActiveId(item.id)}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-sm px-3 text-xs font-medium transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] ${
-                  active
-                    ? "bg-surface text-fg shadow-sm"
-                    : "text-fg-muted hover:text-fg"
+                className={`relative inline-flex h-8 items-center gap-1.5 rounded-sm px-3 text-xs font-medium transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] ${
+                  active ? "text-fg" : "text-fg-muted hover:text-fg"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{item.label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="who-tab-pill"
+                    transition={{ duration: shouldReduceMotion ? 0 : 0.28, ease: GLIDE_EASE }}
+                    className="absolute inset-0 rounded-sm bg-surface shadow-sm"
+                    aria-hidden="true"
+                  />
+                )}
+                <Icon className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
+                <span className="relative z-10">{item.label}</span>
               </button>
             );
           })}
@@ -96,24 +104,38 @@ export function WhoItsForTabs() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={current.id}
-            initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
-            transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: "easeOut" }}
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: GLIDE_EASE }}
             className="grid grid-cols-1 gap-4 md:grid-cols-2"
           >
-            <div className="flex flex-col gap-1.5 rounded border border-border bg-surface-muted p-4">
+            <motion.div
+              initial={shouldReduceMotion ? false : { x: -10, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.28, ease: GLIDE_EASE }}
+              className="flex flex-col gap-1.5 rounded border border-border bg-surface-muted p-4"
+            >
               <span className="font-mono text-[11px] font-medium text-fg-muted">
                 The problem
               </span>
               <p className="text-sm leading-relaxed text-fg">{current.problem}</p>
-            </div>
-            <div className="flex flex-col gap-1.5 rounded border border-accent/30 bg-accent-soft/50 p-4">
+            </motion.div>
+            <motion.div
+              initial={shouldReduceMotion ? false : { x: 10, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              transition={{
+                duration: shouldReduceMotion ? 0 : 0.28,
+                delay: shouldReduceMotion ? 0 : 0.04,
+                ease: GLIDE_EASE,
+              }}
+              className="flex flex-col gap-1.5 rounded border border-accent/30 bg-accent-soft/50 p-4"
+            >
               <span className="font-mono text-[11px] font-medium text-accent">
                 How Kertex helps
               </span>
               <p className="text-sm leading-relaxed text-fg">{current.help}</p>
-            </div>
+            </motion.div>
           </motion.div>
         </AnimatePresence>
       </div>

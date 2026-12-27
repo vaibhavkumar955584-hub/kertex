@@ -1,4 +1,8 @@
+"use client";
+
+import { useRef } from "react";
 import Link from "next/link";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { Github } from "lucide-react";
 
 const FOOTER_LINKS = [
@@ -12,10 +16,23 @@ const FOOTER_LINKS = [
 ] as const;
 
 export function AppFooter() {
+  const footerRef = useRef<HTMLElement>(null);
+  const reducedMotion = useReducedMotion();
+
+  const { scrollYProgress } = useScroll({
+    target: footerRef,
+    offset: ["start end", "end end"],
+  });
+  const wordmarkY = useTransform(scrollYProgress, [0, 1], [28, 0]);
+  const wordmarkOpacity = useTransform(scrollYProgress, [0, 1], [0.65, 1]);
+
   return (
-    <footer className="relative mt-16 overflow-hidden border-t border-border bg-bg">
+    <footer
+      ref={footerRef}
+      className="relative mt-16 overflow-hidden border-t border-border bg-bg"
+    >
       {/* Top link row — calm, minimal, single row on desktop */}
-      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-4 pt-8 pb-6 md:px-6 md:pt-10 md:pb-8">
+      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-4 pb-6 pt-8 md:px-6 md:pb-8 md:pt-10">
         <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {FOOTER_LINKS.map((item) => (
             <Link
@@ -44,16 +61,23 @@ export function AppFooter() {
         </div>
       </div>
 
-      {/* Oversized cropped monochrome wordmark — adapts automatically to light & dark themes */}
+      {/* Oversized centered cropped monochrome wordmark — glides gently into perch on scroll */}
       <div
         aria-hidden="true"
         className="pointer-events-none select-none overflow-hidden px-2 md:px-6"
       >
-        <div className="mx-auto max-w-[1200px] translate-y-[18%] text-center leading-[0.82]">
+        <motion.div
+          style={
+            reducedMotion
+              ? undefined
+              : { y: wordmarkY, opacity: wordmarkOpacity }
+          }
+          className="mx-auto max-w-[1200px] translate-y-[18%] text-center leading-[0.82]"
+        >
           <span className="block bg-gradient-to-b from-fg via-fg/55 to-bg bg-clip-text text-[clamp(4.5rem,18vw,15rem)] font-semibold tracking-[-0.045em] text-transparent">
             Kertex
           </span>
-        </div>
+        </motion.div>
       </div>
     </footer>
   );
