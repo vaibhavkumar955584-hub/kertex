@@ -20,16 +20,17 @@ interface TracedPiece {
 const DEFAULT_Y_ROT = THREE.MathUtils.degToRad(-18);
 const MAX_TILT_RAD = THREE.MathUtils.degToRad(12);
 const MAX_SCROLL_ROT_RAD = THREE.MathUtils.degToRad(35);
-const LANDING_TOTAL_SEC = 1.95;
-const DUST_START_SEC = 0.98;
-const DUST_DURATION_SEC = 0.95;
+const LANDING_TOTAL_SEC = 5.0;
+const GLIDE_END_SEC = 4.05;
+const DUST_START_SEC = 4.02;
+const DUST_DURATION_SEC = 0.98;
 const DUST_COUNT = 18;
 const SPIN_DURATION_SEC = 0.7;
 const SWEEP_CYCLE_SEC = 8.0;
 const FLOAT_AMP = 0.055; // ~6px vertical float at typical hero size
 const HOVER_Z_SPREAD = 28; // SVG units (~0.18 Three.js units)
 const SCROLL_Z_SPREAD = 36; // SVG units (~0.23 Three.js units)
-const FLARE_Z_SPREAD = 34; // Wing fan-out during pre-touchdown air-brake flare
+const FLARE_Z_SPREAD = 52; // Wide feathered wing fan-out during air-brake flare
 
 function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
@@ -43,6 +44,7 @@ interface KestrelBirdMeshProps {
   hoveredRef: React.MutableRefObject<boolean>;
   scrollProgressRef: React.MutableRefObject<number>;
   spinRequestRef: React.MutableRefObject<number>;
+  replayFlightRef: React.MutableRefObject<number>;
   reducedMotion: boolean;
 }
 
@@ -50,6 +52,7 @@ function KestrelBirdMesh({
   hoveredRef,
   scrollProgressRef,
   spinRequestRef,
+  replayFlightRef,
   reducedMotion,
 }: KestrelBirdMeshProps) {
   const groupRef = useRef<THREE.Group>(null);
@@ -68,6 +71,7 @@ function KestrelBirdMesh({
   const timeRef = useRef(0);
   const loadDoneRef = useRef(reducedMotion);
   const lastSpinIdRef = useRef(0);
+  const lastReplayIdRef = useRef(0);
   const spinElapsedRef = useRef<number | null>(null);
 
   // Deterministic radial dust puff specs (no random flicker across renders)
@@ -284,6 +288,14 @@ function KestrelBirdMesh({
     const t = timeRef.current;
     const damp = 1 - Math.exp(-8 * dt);
 
+    // 0. Replay 5-second kite flight when requested by button
+    if (replayFlightRef.current !== lastReplayIdRef.current) {
+      lastReplayIdRef.current = replayFlightRef.current;
+      timeRef.current = 0;
+      loadDoneRef.current = false;
+      spinElapsedRef.current = null;
+    }
+
     // 1. Check for click spin trigger (ignored while already spinning)
     if (spinRequestRef.current !== lastSpinIdRef.current) {
       lastSpinIdRef.current = spinRequestRef.current;
@@ -333,7 +345,7 @@ function KestrelBirdMesh({
       damp,
     );
 
-    // 4. Bird-landing entrance choreography (0 -> 1.45s, once)
+    // 4. 5-second soaring kite flight & landing choreography (0 -> 5.0s)
     let landX = 0;
     let landY = 0;
     let landZ = 0;
@@ -350,51 +362,52 @@ function KestrelBirdMesh({
       if (t >= LANDING_TOTAL_SEC) {
         loadDoneRef.current = true;
       } else {
-        // Phase A: Glide-in arc (0.0 -> 0.92s)
-        const glideU = THREE.MathUtils.clamp(t / 0.92, 0, 1);
+        // Phase A: Soaring S-curve glide across hero (0.0 -> 4.05s)
+        const glideU = THREE.MathUtils.clamp(t / GLIDE_END_SEC, 0, 1);
         const glideE = easeOutCubic(glideU);
         const inv = 1 - glideE;
-        const arcLift = Math.sin(glideU * Math.PI) * 0.42;
-        landX = inv * 2.4;
-        landY = inv * 2.1 + arcLift * 0.35;
-        landZ = inv * -1.6;
-        const baseScale = THREE.MathUtils.lerp(0.62, 1.0, glideE);
+        const swoopX = Math.sin(glideU * Math.PI * 2.15) * inv * 1.45;
+        const swoopY = Math.sin(glideU * Math.PI) * 0.75 + Math.cos(glideU * Math.PI * 2.4) * inv * 0.3;
+        landX = inv * 2.2 - swoopX;
+        landY = inv * 1.7 + swoopY;
+        landZ = inv * -2.2 + Math.sin(glideU * Math.PI * 1.5) * inv * 0.6;
+        const baseScale = THREE.MathUtils.lerp(0.46, 1.0, glideE);
         landScaleX = baseScale;
         landScaleY = baseScale;
         landScaleZ = baseScale;
 
-        // Nose-down glide pitch (+0.26), then bank (-0.20) fading to level
-        landRx = inv * 0.26;
-        landRz = inv * -0.2;
+        // Dynamic banking & nose pitch following the S-curve
+        landRx = inv * 0.28 - Math.cos(glideU * Math.PI) * inv * 0.14;
+        landRz = -Math.cos(glideU * Math.PI * 2.15) * inv * 0.32;
 
-        // Phase B: Air-brake flare & wing feather spread (0.68 -> 1.08s)
-        if (t >= 0.68 && t <= 1.08) {
-          const flareU = (t - 0.68) / 0.4;
+        // Phase B: Air-brake flare & wide punkh feather spread (3.15 -> 4.15s)
+        if (t >= 3.15 && t <= 4.15) {
+          const flareU = (t - 3.15) / 1.0;
           const bell = Math.sin(flareU * Math.PI);
-          landRx += bell * -0.16; // pitch back to brake
+          landRx += bell * -0.18;
           flareSpread = bell * FLARE_Z_SPREAD;
         }
 
-        // Phase C: Touchdown micro-dip & settle (1.02 -> 1.45s)
-        if (t >= 1.02) {
-          const settleU = THREE.MathUtils.clamp((t - 1.02) / 0.43, 0, 1);
-          const damping = Math.exp(-5.2 * settleU);
-          const dip = Math.sin(settleU * Math.PI * 2.1) * damping;
-          landY += -0.085 * dip;
-          landScaleY *= 1 - 0.055 * dip;
-          landScaleX *= 1 + 0.03 * dip;
+        // Phase C: Touchdown micro-dip & settle (3.98 -> 4.85s)
+        if (t >= 3.98) {
+          const settleU = THREE.MathUtils.clamp((t - 3.98) / 0.87, 0, 1);
+          const damping = Math.exp(-4.6 * settleU);
+          const dip = Math.sin(settleU * Math.PI * 2.2) * damping;
+          landY += -0.1 * dip;
+          landScaleY *= 1 - 0.06 * dip;
+          landScaleX *= 1 + 0.035 * dip;
         }
 
         // Contact shadow grows and darkens as bird nears perch
-        shadowScale = THREE.MathUtils.lerp(0.32, 1.0, glideE);
-        shadowOpacity = THREE.MathUtils.lerp(0.0, 0.28, glideE);
+        shadowScale = THREE.MathUtils.lerp(0.22, 1.0, glideE);
+        shadowOpacity = THREE.MathUtils.lerp(0.0, 0.28, Math.pow(glideE, 1.6));
       }
     }
 
     // Gentle idle float fades in after landing so handoff is seamless
     const floatBlend = loadDoneRef.current
       ? 1
-      : THREE.MathUtils.clamp((t - 1.15) / 0.3, 0, 1);
+      : THREE.MathUtils.clamp((t - 4.45) / 0.55, 0, 1);
     const floatY = Math.sin(t * 0.9) * FLOAT_AMP * floatBlend;
 
     g.position.set(landX, landY + floatY, landZ);
@@ -428,8 +441,8 @@ function KestrelBirdMesh({
 
     // Update curved wing-track trails along the glide arc (fade out cleanly after touchdown)
     const trailOpacity =
-      !loadDoneRef.current && t < 1.35
-        ? Math.sin(THREE.MathUtils.clamp(t / 1.35, 0, 1) * Math.PI) * 0.44
+      !loadDoneRef.current && t < 4.35
+        ? Math.sin(THREE.MathUtils.clamp(t / 4.35, 0, 1) * Math.PI) * 0.46
         : 0;
     if (trailARef.current) {
       (trailARef.current.material as THREE.MeshBasicMaterial).opacity = trailOpacity;
@@ -488,30 +501,30 @@ function KestrelBirdMesh({
       scrollSpreadRef.current * SCROLL_Z_SPREAD;
 
     const trailFactor =
-      !loadDoneRef.current && t < 1.15
-        ? 1 - easeOutCubic(THREE.MathUtils.clamp(t / 1.15, 0, 1))
+      !loadDoneRef.current && t < GLIDE_END_SEC
+        ? 1 - easeOutCubic(THREE.MathUtils.clamp(t / GLIDE_END_SEC, 0, 1))
         : 0;
 
-    // Two decelerating gentle wing-beat pulses during glide that lock cleanly at 0 on landing
+    // Sustained decelerating wing-beat / punkh spread pulses across the 5s flight
     const wingBeatEnvelope =
-      !loadDoneRef.current && t < 1.05
-        ? Math.pow(1 - THREE.MathUtils.clamp(t / 1.05, 0, 1), 1.3)
+      !loadDoneRef.current && t < 4.15
+        ? Math.pow(1 - THREE.MathUtils.clamp(t / 4.15, 0, 1), 1.05)
         : 0;
-    const wingPulse = Math.sin(t * 14.5) * wingBeatEnvelope;
+    const wingPulse = Math.sin(t * 10.5) * wingBeatEnvelope;
 
     for (let i = 0; i < pieces.length; i++) {
       const mesh = meshRefs.current[i];
       if (!mesh) continue;
       const p = pieces[i];
       const frac = i / Math.max(pieces.length - 1, 1);
-      // Trailing feather offset along the upper-right flight track, locking back into 0 at touchdown
+      // Trailing feather (punkh) offset along the flight track, locking into 0 at touchdown
       const lag = frac * trailFactor;
-      const trailX = lag * 88;
-      const trailY = lag * -56;
-      const featherFanZ = wingPulse * p.norm * 22;
+      const trailX = lag * 110;
+      const trailY = lag * -64;
+      const featherFanZ = wingPulse * p.norm * 32;
       mesh.position.set(trailX, trailY, p.z + p.norm * totalSpread + featherFanZ);
-      mesh.rotation.z = wingPulse * p.norm * 0.055;
-      mesh.rotation.x = lag * p.norm * 0.08;
+      mesh.rotation.z = wingPulse * p.norm * 0.085;
+      mesh.rotation.x = lag * p.norm * 0.1;
     }
   });
 
@@ -695,6 +708,7 @@ interface Logo3DSceneProps {
   hoveredRef: React.MutableRefObject<boolean>;
   scrollProgressRef: React.MutableRefObject<number>;
   spinRequestRef: React.MutableRefObject<number>;
+  replayFlightRef: React.MutableRefObject<number>;
 }
 
 export default function Logo3DScene({
@@ -704,6 +718,7 @@ export default function Logo3DScene({
   hoveredRef,
   scrollProgressRef,
   spinRequestRef,
+  replayFlightRef,
 }: Logo3DSceneProps) {
   const frameloop = reducedMotion ? "demand" : active ? "always" : "never";
 
@@ -738,6 +753,7 @@ export default function Logo3DScene({
         hoveredRef={hoveredRef}
         scrollProgressRef={scrollProgressRef}
         spinRequestRef={spinRequestRef}
+        replayFlightRef={replayFlightRef}
         reducedMotion={reducedMotion}
       />
 

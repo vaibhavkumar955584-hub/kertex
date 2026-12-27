@@ -2,6 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
+import { Volume2 } from "lucide-react";
+import { playKiteFlightSound } from "@/lib/kite-sound";
 
 interface Logo3DProps {
   size?: number;
@@ -48,6 +50,8 @@ export function Logo3D({ size = 340, className = "" }: Logo3DProps) {
   const hoveredRef = useRef(false);
   const scrollProgressRef = useRef(0);
   const spinRequestRef = useRef(0);
+  const replayFlightRef = useRef(0);
+  const stopSoundRef = useRef<(() => void) | null>(null);
 
   const [webglReady, setWebglReady] = useState<boolean | null>(null);
   const [failed, setFailed] = useState(false);
@@ -61,7 +65,16 @@ export function Logo3D({ size = 340, className = "" }: Logo3DProps) {
     setReducedMotion(mq.matches);
     const onMqChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
     mq.addEventListener("change", onMqChange);
-    return () => mq.removeEventListener("change", onMqChange);
+
+    // Try playing the 5s kite flight sound gently on load (silently skipped if autoplay blocked)
+    if (!mq.matches) {
+      stopSoundRef.current = playKiteFlightSound(5.0);
+    }
+
+    return () => {
+      mq.removeEventListener("change", onMqChange);
+      stopSoundRef.current?.();
+    };
   }, []);
 
   // Pause rendering when off screen
@@ -128,43 +141,66 @@ export function Logo3D({ size = 340, className = "" }: Logo3DProps) {
     }
   };
 
+  const handleReplayFlight = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (reducedMotion) return;
+    stopSoundRef.current?.();
+    replayFlightRef.current += 1;
+    stopSoundRef.current = playKiteFlightSound(5.0);
+  };
+
   const aspectHeight = Math.round(size * (538 / 653));
   const isActive = inView && tabVisible;
 
   return (
-    <div
-      ref={wrapperRef}
-      style={{
-        width: "100%",
-        maxWidth: Math.round(size * 1.12),
-        aspectRatio: "1 / 1",
-        minHeight: Math.min(aspectHeight, 220),
-        opacity: 1,
-      }}
-      className={`relative inline-flex shrink-0 cursor-grab select-none items-center justify-center border-0 bg-transparent shadow-none outline-none active:cursor-grabbing focus:outline-none focus-visible:outline-none ${className}`}
-      aria-label="Kertex 3D K bird mark"
-      role="img"
-      tabIndex={0}
-      onClick={handleClick}
-      onKeyDown={handleKeyDown}
-      onPointerEnter={(e) => {
-        if (e.pointerType !== "touch") hoveredRef.current = true;
-      }}
-      onPointerLeave={() => {
-        hoveredRef.current = false;
-      }}
-    >
-      {webglReady === false || failed ? (
-        <StaticFallback size={size} />
-      ) : (
-        <Logo3DScene
-          onError={() => setFailed(true)}
-          active={isActive}
-          reducedMotion={reducedMotion}
-          hoveredRef={hoveredRef}
-          scrollProgressRef={scrollProgressRef}
-          spinRequestRef={spinRequestRef}
-        />
+    <div className="relative flex flex-col items-center">
+      <div
+        ref={wrapperRef}
+        style={{
+          width: "100%",
+          maxWidth: Math.round(size * 1.12),
+          aspectRatio: "1 / 1",
+          minHeight: Math.min(aspectHeight, 220),
+          opacity: 1,
+        }}
+        className={`relative inline-flex shrink-0 cursor-grab select-none items-center justify-center border-0 bg-transparent shadow-none outline-none active:cursor-grabbing focus:outline-none focus-visible:outline-none ${className}`}
+        aria-label="Kertex 3D K bird mark"
+        role="img"
+        tabIndex={0}
+        onClick={handleClick}
+        onKeyDown={handleKeyDown}
+        onPointerEnter={(e) => {
+          if (e.pointerType !== "touch") hoveredRef.current = true;
+        }}
+        onPointerLeave={() => {
+          hoveredRef.current = false;
+        }}
+      >
+        {webglReady === false || failed ? (
+          <StaticFallback size={size} />
+        ) : (
+          <Logo3DScene
+            onError={() => setFailed(true)}
+            active={isActive}
+            reducedMotion={reducedMotion}
+            hoveredRef={hoveredRef}
+            scrollProgressRef={scrollProgressRef}
+            spinRequestRef={spinRequestRef}
+            replayFlightRef={replayFlightRef}
+          />
+        )}
+      </div>
+
+      {!reducedMotion && webglReady !== false && !failed && (
+        <button
+          type="button"
+          onClick={handleReplayFlight}
+          className="mt-1 inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 font-mono text-[11px] text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          aria-label="Replay 5-second kite flight with sound"
+        >
+          <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Replay flight</span>
+        </button>
       )}
     </div>
   );
