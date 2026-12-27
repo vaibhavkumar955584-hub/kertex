@@ -56,7 +56,33 @@ function KestrelBirdMesh({
   reducedMotion,
 }: KestrelBirdMeshProps) {
   const groupRef = useRef<THREE.Group>(null);
+  const leftWingRef = useRef<THREE.Group>(null);
+  const rightWingRef = useRef<THREE.Group>(null);
   const shadowRef = useRef<THREE.Mesh>(null);
+
+  // Sculpted 3D kite feather (punkh) geometry visible during the 5s flight
+  const featherGeom = useMemo(() => {
+    const s = new THREE.Shape();
+    s.moveTo(0, 0);
+    s.quadraticCurveTo(0.85, 0.34, 1.95, 0.08);
+    s.quadraticCurveTo(2.15, -0.02, 1.85, -0.14);
+    s.quadraticCurveTo(0.8, -0.32, 0, -0.04);
+    s.closePath();
+    return new THREE.ExtrudeGeometry(s, {
+      depth: 0.045,
+      bevelEnabled: true,
+      bevelThickness: 0.015,
+      bevelSize: 0.012,
+      bevelSegments: 2,
+      curveSegments: 10,
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      featherGeom.dispose();
+    };
+  }, [featherGeom]);
   const shockRingRef = useRef<THREE.Mesh>(null);
   const dustRefs = useRef<(THREE.Mesh | null)[]>([]);
   const trailARef = useRef<THREE.Mesh>(null);
@@ -259,6 +285,8 @@ function KestrelBirdMesh({
       g.position.set(0, 0, 0);
       g.rotation.set(0, DEFAULT_Y_ROT, 0);
       g.scale.set(1, 1, 1);
+      if (leftWingRef.current) leftWingRef.current.visible = false;
+      if (rightWingRef.current) rightWingRef.current.visible = false;
       for (let i = 0; i < pieces.length; i++) {
         const mesh = meshRefs.current[i];
         if (mesh) {
@@ -512,6 +540,30 @@ function KestrelBirdMesh({
         : 0;
     const wingPulse = Math.sin(t * 10.5) * wingBeatEnvelope;
 
+    // Animate real 3D flapping side feather wings (punkh) during flight, tuck smoothly to 0 on landing
+    const wingOpen =
+      !loadDoneRef.current && t < 4.35
+        ? t < 0.35
+          ? easeOutCubic(t / 0.35)
+          : t > 3.6
+            ? 1 - easeOutCubic(THREE.MathUtils.clamp((t - 3.6) / 0.75, 0, 1))
+            : 1
+        : 0;
+    const flapAngle = Math.sin(t * 9.5) * 0.48 * wingOpen;
+    if (leftWingRef.current) {
+      const ws = Math.max(0.001, wingOpen);
+      leftWingRef.current.scale.set(-ws, ws, ws);
+      leftWingRef.current.visible = wingOpen > 0.01;
+      leftWingRef.current.rotation.y = 0.25 + Math.abs(flapAngle) * 0.3;
+      leftWingRef.current.rotation.z = 0.2 + flapAngle;
+    }
+    if (rightWingRef.current) {
+      rightWingRef.current.scale.setScalar(Math.max(0.001, wingOpen));
+      rightWingRef.current.visible = wingOpen > 0.01;
+      rightWingRef.current.rotation.y = -0.25 - Math.abs(flapAngle) * 0.3;
+      rightWingRef.current.rotation.z = -0.2 - flapAngle;
+    }
+
     for (let i = 0; i < pieces.length; i++) {
       const mesh = meshRefs.current[i];
       if (!mesh) continue;
@@ -549,6 +601,46 @@ function KestrelBirdMesh({
         scale={reducedMotion ? [1, 1, 1] : [0.62, 0.62, 0.62]}
         rotation={reducedMotion ? [0, DEFAULT_Y_ROT, 0] : [0.26, DEFAULT_Y_ROT, -0.2]}
       >
+        {/* Sculpted Left Wing Feathers (punkh) — spread & flap during 5s flight, fold away on land */}
+        <group ref={leftWingRef} position={[-0.35, 0.12, -0.18]} scale={[-1, 1, 1]} visible={false}>
+          {[
+            { z: 0.08, rotZ: 0.36, sc: 1.18, color: "#ddd8ce" },
+            { z: 0.02, rotZ: 0.16, sc: 1.06, color: "#4a439e" },
+            { z: -0.04, rotZ: -0.06, sc: 0.94, color: "#7570b5" },
+            { z: -0.1, rotZ: -0.28, sc: 0.78, color: "#ddd8ce" },
+          ].map((f, idx) => (
+            <mesh
+              key={`lw-${idx}`}
+              geometry={featherGeom}
+              position={[0, 0, f.z]}
+              rotation={[0, 0, f.rotZ]}
+              scale={[f.sc, f.sc * 0.92, 1]}
+            >
+              <meshStandardMaterial color={f.color} roughness={0.42} metalness={0.12} />
+            </mesh>
+          ))}
+        </group>
+
+        {/* Sculpted Right Wing Feathers (punkh) — spread & flap during 5s flight, fold away on land */}
+        <group ref={rightWingRef} position={[0.35, 0.12, -0.18]} visible={false}>
+          {[
+            { z: 0.08, rotZ: 0.36, sc: 1.18, color: "#ddd8ce" },
+            { z: 0.02, rotZ: 0.16, sc: 1.06, color: "#4a439e" },
+            { z: -0.04, rotZ: -0.06, sc: 0.94, color: "#7570b5" },
+            { z: -0.1, rotZ: -0.28, sc: 0.78, color: "#ddd8ce" },
+          ].map((f, idx) => (
+            <mesh
+              key={`rw-${idx}`}
+              geometry={featherGeom}
+              position={[0, 0, f.z]}
+              rotation={[0, 0, f.rotZ]}
+              scale={[f.sc, f.sc * 0.92, 1]}
+            >
+              <meshStandardMaterial color={f.color} roughness={0.42} metalness={0.12} />
+            </mesh>
+          ))}
+        </group>
+
         <Center>
           <group scale={[scale, -scale, scale]}>
             {pieces.map((p, i) => (
