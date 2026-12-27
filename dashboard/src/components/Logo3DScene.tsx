@@ -20,7 +20,10 @@ interface TracedPiece {
 const DEFAULT_Y_ROT = THREE.MathUtils.degToRad(-18);
 const MAX_TILT_RAD = THREE.MathUtils.degToRad(12);
 const MAX_SCROLL_ROT_RAD = THREE.MathUtils.degToRad(35);
-const LANDING_TOTAL_SEC = 1.45;
+const LANDING_TOTAL_SEC = 1.95;
+const DUST_START_SEC = 0.98;
+const DUST_DURATION_SEC = 0.95;
+const DUST_COUNT = 18;
 const SPIN_DURATION_SEC = 0.7;
 const SWEEP_CYCLE_SEC = 8.0;
 const FLOAT_AMP = 0.055; // ~6px vertical float at typical hero size
@@ -51,6 +54,8 @@ function KestrelBirdMesh({
 }: KestrelBirdMeshProps) {
   const groupRef = useRef<THREE.Group>(null);
   const shadowRef = useRef<THREE.Mesh>(null);
+  const shockRingRef = useRef<THREE.Mesh>(null);
+  const dustRefs = useRef<(THREE.Mesh | null)[]>([]);
   const trailARef = useRef<THREE.Mesh>(null);
   const trailBRef = useRef<THREE.Mesh>(null);
   const sweepLightRef = useRef<THREE.PointLight>(null);
@@ -64,6 +69,48 @@ function KestrelBirdMesh({
   const loadDoneRef = useRef(reducedMotion);
   const lastSpinIdRef = useRef(0);
   const spinElapsedRef = useRef<number | null>(null);
+
+  // Deterministic radial dust puff specs (no random flicker across renders)
+  const dustSpecs = useMemo(() => {
+    return Array.from({ length: DUST_COUNT }, (_, i) => {
+      const angle = (i / DUST_COUNT) * Math.PI * 2 + ((i % 3) - 1) * 0.14;
+      const speed = 1.15 + ((i * 37) % 10) * 0.13;
+      const rise = 0.18 + ((i * 19) % 7) * 0.045;
+      const baseSize = 0.24 + ((i * 13) % 5) * 0.055;
+      const delay = (i % 4) * 0.035;
+      return {
+        vx: Math.cos(angle) * speed,
+        vz: Math.sin(angle) * speed * 0.55,
+        rise,
+        baseSize,
+        delay,
+      };
+    });
+  }, []);
+
+  const dustTexture = useMemo(() => {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
+    grad.addColorStop(0, "rgba(212, 208, 200, 0.72)");
+    grad.addColorStop(0.5, "rgba(168, 162, 154, 0.32)");
+    grad.addColorStop(1, "rgba(168, 162, 154, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return tex;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      dustTexture?.dispose();
+    };
+  }, [dustTexture]);
 
   const trailGeoms = useMemo(() => {
     const curveA = new THREE.QuadraticBezierCurve3(
@@ -212,7 +259,13 @@ function KestrelBirdMesh({
         const mesh = meshRefs.current[i];
         if (mesh) {
           mesh.position.set(0, 0, pieces[i].z);
+          mesh.rotation.set(0, 0, 0);
         }
+      }
+      if (shockRingRef.current) (shockRingRef.current.material as THREE.MeshBasicMaterial).opacity = 0;
+      for (let i = 0; i < dustRefs.current.length; i++) {
+        const d = dustRefs.current[i];
+        if (d) (d.material as THREE.MeshBasicMaterial).opacity = 0;
       }
       if (trailARef.current) (trailARef.current.material as THREE.MeshBasicMaterial).opacity = 0;
       if (trailBRef.current) (trailBRef.current.material as THREE.MeshBasicMaterial).opacity = 0;
@@ -375,17 +428,60 @@ function KestrelBirdMesh({
 
     // Update curved wing-track trails along the glide arc (fade out cleanly after touchdown)
     const trailOpacity =
-      !loadDoneRef.current && t < LANDING_TOTAL_SEC
-        ? Math.sin(THREE.MathUtils.clamp(t / LANDING_TOTAL_SEC, 0, 1) * Math.PI) * 0.42
+      !loadDoneRef.current && t < 1.35
+        ? Math.sin(THREE.MathUtils.clamp(t / 1.35, 0, 1) * Math.PI) * 0.44
         : 0;
     if (trailARef.current) {
       (trailARef.current.material as THREE.MeshBasicMaterial).opacity = trailOpacity;
     }
     if (trailBRef.current) {
-      (trailBRef.current.material as THREE.MeshBasicMaterial).opacity = trailOpacity * 0.78;
+      (trailBRef.current.material as THREE.MeshBasicMaterial).opacity = trailOpacity * 0.8;
     }
 
-    // 6. Per-piece feather fan & trail following the glide track + hover/scroll spread
+    // Touchdown dust burst & expanding ground shock ring (0.98s -> 1.93s, once)
+    const dustElapsed = t - DUST_START_SEC;
+    const dustActive = !loadDoneRef.current && dustElapsed >= 0 && dustElapsed <= DUST_DURATION_SEC;
+
+    if (shockRingRef.current) {
+      const mat = shockRingRef.current.material as THREE.MeshBasicMaterial;
+      if (dustActive) {
+        const ru = THREE.MathUtils.clamp(dustElapsed / 0.65, 0, 1);
+        const re = easeOutCubic(ru);
+        const ringScale = THREE.MathUtils.lerp(0.32, 1.85, re);
+        shockRingRef.current.scale.set(ringScale, ringScale, 1);
+        mat.opacity = (1 - ru) * 0.28;
+      } else {
+        mat.opacity = 0;
+      }
+    }
+
+    for (let i = 0; i < dustSpecs.length; i++) {
+      const dMesh = dustRefs.current[i];
+      if (!dMesh) continue;
+      const mat = dMesh.material as THREE.MeshBasicMaterial;
+      const spec = dustSpecs[i];
+      if (dustActive) {
+        const localT = dustElapsed - spec.delay;
+        if (localT > 0 && localT <= DUST_DURATION_SEC) {
+          const u = THREE.MathUtils.clamp(localT / (DUST_DURATION_SEC - spec.delay), 0, 1);
+          const spread = easeOutCubic(u);
+          dMesh.position.set(
+            spec.vx * spread * 1.15,
+            -1.48 + Math.sin(u * Math.PI * 0.75) * spec.rise,
+            spec.vz * spread * 1.15,
+          );
+          const s = spec.baseSize * (0.65 + u * 1.45);
+          dMesh.scale.set(s, s, 1);
+          mat.opacity = Math.sin(u * Math.PI) * 0.42;
+        } else {
+          mat.opacity = 0;
+        }
+      } else {
+        mat.opacity = 0;
+      }
+    }
+
+    // 6. Realistic per-piece wing-feather fan, wing-beat flutter & flight trail
     const totalSpread =
       flareSpread +
       hoverSpreadRef.current * HOVER_Z_SPREAD +
@@ -393,18 +489,29 @@ function KestrelBirdMesh({
 
     const trailFactor =
       !loadDoneRef.current && t < 1.15
-        ? (1 - easeOutCubic(THREE.MathUtils.clamp(t / 1.15, 0, 1)))
+        ? 1 - easeOutCubic(THREE.MathUtils.clamp(t / 1.15, 0, 1))
         : 0;
+
+    // Two decelerating gentle wing-beat pulses during glide that lock cleanly at 0 on landing
+    const wingBeatEnvelope =
+      !loadDoneRef.current && t < 1.05
+        ? Math.pow(1 - THREE.MathUtils.clamp(t / 1.05, 0, 1), 1.3)
+        : 0;
+    const wingPulse = Math.sin(t * 14.5) * wingBeatEnvelope;
 
     for (let i = 0; i < pieces.length; i++) {
       const mesh = meshRefs.current[i];
       if (!mesh) continue;
       const p = pieces[i];
+      const frac = i / Math.max(pieces.length - 1, 1);
       // Trailing feather offset along the upper-right flight track, locking back into 0 at touchdown
-      const lag = (i / Math.max(pieces.length - 1, 1)) * trailFactor;
-      const trailX = lag * 78;
-      const trailY = lag * -52;
-      mesh.position.set(trailX, trailY, p.z + p.norm * totalSpread);
+      const lag = frac * trailFactor;
+      const trailX = lag * 88;
+      const trailY = lag * -56;
+      const featherFanZ = wingPulse * p.norm * 22;
+      mesh.position.set(trailX, trailY, p.z + p.norm * totalSpread + featherFanZ);
+      mesh.rotation.z = wingPulse * p.norm * 0.055;
+      mesh.rotation.x = lag * p.norm * 0.08;
     }
   });
 
@@ -458,6 +565,37 @@ function KestrelBirdMesh({
       <mesh ref={trailBRef} geometry={trailGeoms.b}>
         <meshBasicMaterial color="#ddd8ce" transparent opacity={0} depthWrite={false} />
       </mesh>
+
+      {/* Expanding ground impact ring on touchdown (fades cleanly to 0) */}
+      <mesh
+        ref={shockRingRef}
+        position={[0, -1.51, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        scale={[0.32, 0.32, 1]}
+      >
+        <ringGeometry args={[0.85, 1.0, 48]} />
+        <meshBasicMaterial color="#a1a1aa" transparent opacity={0} depthWrite={false} />
+      </mesh>
+
+      {/* Ground-level dust puffs spreading outward on touchdown (runs once, fades to 0) */}
+      {dustTexture &&
+        dustSpecs.map((_, i) => (
+          <mesh
+            key={`dust-${i}`}
+            ref={(el) => {
+              dustRefs.current[i] = el;
+            }}
+            position={[0, -1.48, 0]}
+          >
+            <planeGeometry args={[1, 1]} />
+            <meshBasicMaterial
+              map={dustTexture}
+              transparent
+              opacity={0}
+              depthWrite={false}
+            />
+          </mesh>
+        ))}
 
       {shadowTexture && (
         <mesh
