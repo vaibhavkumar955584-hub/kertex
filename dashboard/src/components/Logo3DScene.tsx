@@ -50,6 +50,8 @@ function KestrelBirdMesh({
 }: KestrelBirdMeshProps) {
   const groupRef = useRef<THREE.Group>(null);
   const shadowRef = useRef<THREE.Mesh>(null);
+  const trailARef = useRef<THREE.Mesh>(null);
+  const trailBRef = useRef<THREE.Mesh>(null);
   const sweepLightRef = useRef<THREE.PointLight>(null);
   const meshRefs = useRef<(THREE.Mesh | null)[]>([]);
   const targetTiltRef = useRef({ x: 0, y: 0 });
@@ -61,6 +63,30 @@ function KestrelBirdMesh({
   const loadDoneRef = useRef(reducedMotion);
   const lastSpinIdRef = useRef(0);
   const spinElapsedRef = useRef<number | null>(null);
+
+  const trailGeoms = useMemo(() => {
+    const curveA = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(2.8, 2.35, -1.8),
+      new THREE.Vector3(1.15, 1.35, -0.5),
+      new THREE.Vector3(0.05, 0.15, 0.05),
+    );
+    const curveB = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(2.55, 1.9, -1.95),
+      new THREE.Vector3(0.95, 0.85, -0.75),
+      new THREE.Vector3(-0.08, -0.1, -0.05),
+    );
+    return {
+      a: new THREE.TubeGeometry(curveA, 32, 0.024, 6, false),
+      b: new THREE.TubeGeometry(curveB, 32, 0.018, 6, false),
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      trailGeoms.a.dispose();
+      trailGeoms.b.dispose();
+    };
+  }, [trailGeoms]);
 
   const shadowTexture = useMemo(() => {
     if (typeof document === "undefined") return null;
@@ -173,8 +199,12 @@ function KestrelBirdMesh({
       g.scale.set(1, 1, 1);
       for (let i = 0; i < pieces.length; i++) {
         const mesh = meshRefs.current[i];
-        if (mesh) mesh.position.z = pieces[i].z;
+        if (mesh) {
+          mesh.position.set(0, 0, pieces[i].z);
+        }
       }
+      if (trailARef.current) (trailARef.current.material as THREE.MeshBasicMaterial).opacity = 0;
+      if (trailBRef.current) (trailBRef.current.material as THREE.MeshBasicMaterial).opacity = 0;
       if (shadowRef.current) {
         shadowRef.current.scale.set(1, 1, 1);
         const mat = shadowRef.current.material as THREE.MeshBasicMaterial;
@@ -332,22 +362,43 @@ function KestrelBirdMesh({
       }
     }
 
-    // 6. Per-piece Z positions: flare spread + hover spread + scroll spread
+    // Update curved wing-track trails along the glide arc (fade out cleanly after touchdown)
+    const trailOpacity =
+      !loadDoneRef.current && t < LANDING_TOTAL_SEC
+        ? Math.sin(THREE.MathUtils.clamp(t / LANDING_TOTAL_SEC, 0, 1) * Math.PI) * 0.42
+        : 0;
+    if (trailARef.current) {
+      (trailARef.current.material as THREE.MeshBasicMaterial).opacity = trailOpacity;
+    }
+    if (trailBRef.current) {
+      (trailBRef.current.material as THREE.MeshBasicMaterial).opacity = trailOpacity * 0.78;
+    }
+
+    // 6. Per-piece feather fan & trail following the glide track + hover/scroll spread
     const totalSpread =
       flareSpread +
       hoverSpreadRef.current * HOVER_Z_SPREAD +
       scrollSpreadRef.current * SCROLL_Z_SPREAD;
 
+    const trailFactor =
+      !loadDoneRef.current && t < 1.15
+        ? (1 - easeOutCubic(THREE.MathUtils.clamp(t / 1.15, 0, 1)))
+        : 0;
+
     for (let i = 0; i < pieces.length; i++) {
       const mesh = meshRefs.current[i];
       if (!mesh) continue;
       const p = pieces[i];
-      mesh.position.z = p.z + p.norm * totalSpread;
+      // Trailing feather offset along the upper-right flight track, locking back into 0 at touchdown
+      const lag = (i / Math.max(pieces.length - 1, 1)) * trailFactor;
+      const trailX = lag * 78;
+      const trailY = lag * -52;
+      mesh.position.set(trailX, trailY, p.z + p.norm * totalSpread);
     }
   });
 
-  // Normalize traced SVG pixel coordinates (~653x538) down to Three.js units (~4.2 wide)
-  const scale = 4.2 / tracedData.width;
+  // Sized inside a generous bounding sphere so rotating 360° NEVER clips any wingtip
+  const scale = 3.9 / tracedData.width;
 
   return (
     <>
@@ -389,14 +440,22 @@ function KestrelBirdMesh({
         </Center>
       </group>
 
+      {/* Subtle geometric wing-track arcs along the bird's glide path (fade out after landing) */}
+      <mesh ref={trailARef} geometry={trailGeoms.a}>
+        <meshBasicMaterial color="#6366f1" transparent opacity={0} depthWrite={false} />
+      </mesh>
+      <mesh ref={trailBRef} geometry={trailGeoms.b}>
+        <meshBasicMaterial color="#ddd8ce" transparent opacity={0} depthWrite={false} />
+      </mesh>
+
       {shadowTexture && (
         <mesh
           ref={shadowRef}
-          position={[0, -1.62, 0]}
+          position={[0, -1.52, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
           scale={reducedMotion ? [1, 1, 1] : [0.32, 0.32, 1]}
         >
-          <planeGeometry args={[3.4, 1.5]} />
+          <planeGeometry args={[3.2, 1.4]} />
           <meshBasicMaterial
             map={shadowTexture}
             transparent
@@ -432,7 +491,7 @@ export default function Logo3DScene({
     <Canvas
       frameloop={frameloop}
       dpr={[1, 2]}
-      camera={{ position: [0, 0, 6.2], fov: 36 }}
+      camera={{ position: [0, 0, 8.2], fov: 38 }}
       gl={{
         alpha: true,
         antialias: true,

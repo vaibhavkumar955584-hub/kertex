@@ -136,9 +136,9 @@ export function Logo3D({ size = 340, className = "" }: Logo3DProps) {
       ref={wrapperRef}
       style={{
         width: "100%",
-        maxWidth: size,
-        aspectRatio: "653 / 538",
-        minHeight: Math.min(aspectHeight, 180),
+        maxWidth: Math.round(size * 1.12),
+        aspectRatio: "1 / 1",
+        minHeight: Math.min(aspectHeight, 220),
         opacity: 1,
       }}
       className={`relative inline-flex shrink-0 cursor-grab select-none items-center justify-center border-0 bg-transparent shadow-none outline-none active:cursor-grabbing focus:outline-none focus-visible:outline-none ${className}`}
