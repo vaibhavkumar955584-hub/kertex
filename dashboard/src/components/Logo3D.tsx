@@ -143,7 +143,7 @@ export function Logo3D({ size = 340, className = "" }: Logo3DProps) {
 
   const handleReplayFlight = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    if (reducedMotion) return;
+    setReducedMotion(false);
     stopSoundRef.current?.();
     replayFlightRef.current += 1;
     stopSoundRef.current = playKiteFlightSound(5.0);
@@ -191,11 +191,11 @@ export function Logo3D({ size = 340, className = "" }: Logo3DProps) {
         )}
       </div>
 
-      {!reducedMotion && webglReady !== false && !failed && (
+      {webglReady !== false && !failed && (
         <button
           type="button"
           onClick={handleReplayFlight}
-          className="mt-1 inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 font-mono text-[11px] text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="mt-1 inline-flex h-8 items-center gap-1.5 rounded border border-border bg-surface px-3 font-mono text-xs text-fg-muted transition-colors hover:border-border-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           aria-label="Replay 5-second kite flight with sound"
         >
           <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />

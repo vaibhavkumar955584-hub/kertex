@@ -99,9 +99,9 @@ function KestrelBirdMesh({
     canvas.height = 128;
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
-    const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
-    grad.addColorStop(0, "rgba(212, 208, 200, 0.72)");
-    grad.addColorStop(0.5, "rgba(168, 162, 154, 0.32)");
+    const grad = ctx.createRadialGradient(64, 64, 6, 64, 64, 60);
+    grad.addColorStop(0, "rgba(120, 113, 108, 0.88)");
+    grad.addColorStop(0.45, "rgba(148, 140, 132, 0.52)");
     grad.addColorStop(1, "rgba(168, 162, 154, 0)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 128, 128);
@@ -462,7 +462,7 @@ function KestrelBirdMesh({
         const re = easeOutCubic(ru);
         const ringScale = THREE.MathUtils.lerp(0.32, 1.85, re);
         shockRingRef.current.scale.set(ringScale, ringScale, 1);
-        mat.opacity = (1 - ru) * 0.28;
+        mat.opacity = (1 - ru) * 0.55;
       } else {
         mat.opacity = 0;
       }
@@ -485,7 +485,7 @@ function KestrelBirdMesh({
           );
           const s = spec.baseSize * (0.65 + u * 1.45);
           dMesh.scale.set(s, s, 1);
-          mat.opacity = Math.sin(u * Math.PI) * 0.42;
+          mat.opacity = Math.sin(u * Math.PI) * 0.72;
         } else {
           mat.opacity = 0;
         }
