@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Center } from "@react-three/drei";
+import { Center, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import tracedData from "./kestrelPaths.json";
@@ -81,10 +81,10 @@ function KestrelBirdMesh({
           const geom = new THREE.ExtrudeGeometry(shape, {
             depth: piece.depth,
             bevelEnabled: true,
-            bevelThickness: 4,
-            bevelSize: 2.2,
-            bevelSegments: 4,
-            curveSegments: 6,
+            bevelThickness: 7,
+            bevelSize: 3.2,
+            bevelSegments: 8,
+            curveSegments: 12,
           });
           raw.push({
             key: `${idx}-${pIdx}-${sIdx}`,
@@ -354,6 +354,15 @@ export default function Logo3DScene({
         scrollProgressRef={scrollProgressRef}
         spinRequestRef={spinRequestRef}
         reducedMotion={reducedMotion}
+      />
+
+      <OrbitControls
+        enableZoom={false}
+        enablePan={false}
+        enableDamping
+        dampingFactor={0.08}
+        autoRotate={!reducedMotion && active}
+        autoRotateSpeed={1.6}
       />
     </Canvas>
   );

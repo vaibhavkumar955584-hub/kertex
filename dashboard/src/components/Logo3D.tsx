@@ -141,7 +141,7 @@ export function Logo3D({ size = 340, className = "" }: Logo3DProps) {
         minHeight: Math.min(aspectHeight, 180),
         opacity: 1,
       }}
-      className={`relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center rounded bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${className}`}
+      className={`relative inline-flex shrink-0 cursor-grab select-none items-center justify-center border-0 bg-transparent shadow-none outline-none active:cursor-grabbing focus:outline-none focus-visible:outline-none ${className}`}
       aria-label="Kertex 3D K bird mark"
       role="img"
       tabIndex={0}
