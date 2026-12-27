@@ -390,23 +390,23 @@ function KestrelBirdMesh({
       if (t >= LANDING_TOTAL_SEC) {
         loadDoneRef.current = true;
       } else {
-        // Phase A: Soaring S-curve glide across hero (0.0 -> 4.05s)
+        // Phase A: Keep bird DEAD-CENTER inside the WebGL frustum during flight!
+        // CSS flightWrapRef owns the full-hero right -> left -> right XY trajectory,
+        // so keeping landX/landY/landZ near (0,0,0) guarantees ZERO canvas edge clipping.
         const glideU = THREE.MathUtils.clamp(t / GLIDE_END_SEC, 0, 1);
         const glideE = easeOutCubic(glideU);
         const inv = 1 - glideE;
-        const swoopX = Math.sin(glideU * Math.PI * 2.15) * inv * 1.45;
-        const swoopY = Math.sin(glideU * Math.PI) * 0.75 + Math.cos(glideU * Math.PI * 2.4) * inv * 0.3;
-        landX = inv * 2.2 - swoopX;
-        landY = inv * 1.7 + swoopY;
-        landZ = inv * -2.2 + Math.sin(glideU * Math.PI * 1.5) * inv * 0.6;
-        const baseScale = THREE.MathUtils.lerp(0.9, 1.0, glideE);
+        landX = 0;
+        landY = 0;
+        landZ = 0;
+        const baseScale = THREE.MathUtils.lerp(0.92, 1.0, glideE);
         landScaleX = baseScale;
         landScaleY = baseScale;
         landScaleZ = baseScale;
 
-        // Dynamic banking & nose pitch following the S-curve
-        landRx = inv * 0.28 - Math.cos(glideU * Math.PI) * inv * 0.14;
-        landRz = -Math.cos(glideU * Math.PI * 2.15) * inv * 0.32;
+        // Dynamic banking & nose pitch following the flight path
+        landRx = inv * 0.22 - Math.cos(glideU * Math.PI) * inv * 0.12;
+        landRz = -Math.cos(glideU * Math.PI * 2.15) * inv * 0.26;
 
         // Phase B: Air-brake flare & wide punkh feather spread (3.15 -> 4.15s)
         if (t >= 3.15 && t <= 4.15) {
@@ -549,19 +549,19 @@ function KestrelBirdMesh({
       if (!mesh) continue;
       const p = pieces[i];
       const frac = i / Math.max(pieces.length - 1, 1);
-      // Trailing feather (punkh) offset along the flight track, locking into 0 at touchdown
+      // Keep per-piece lag subtle in Z only so edges NEVER poke outside the WebGL frustum
       const lag = frac * trailFactor;
-      const trailX = lag * 110;
-      const trailY = lag * -64;
-      const featherFanZ = wingPulse * p.norm * 32;
-      mesh.position.set(trailX, trailY, p.z + p.norm * totalSpread + featherFanZ);
-      mesh.rotation.z = wingPulse * p.norm * 0.085;
-      mesh.rotation.x = lag * p.norm * 0.1;
+      const featherFanZ = wingPulse * p.norm * 20;
+      mesh.position.set(0, 0, p.z + p.norm * (totalSpread * 0.55) + featherFanZ + lag * 14);
+      mesh.rotation.z = wingPulse * p.norm * 0.05;
+      mesh.rotation.x = lag * p.norm * 0.06;
     }
   });
 
-  // Bold, larger full-size K inside a generous bounding sphere (zero clipping on 360° revolve)
-  const scale = 5.15 / tracedData.width;
+  // Mathematically guaranteed ZERO clipping at any 360° angle:
+  // Half-width = 2.25, half-height = 1.85; at camera.z = 9.0, fov = 40°,
+  // closest visible half-height = (9.0 - 2.28) * tan(20°) = 2.45 > 1.85 (+32% margin).
+  const scale = 4.5 / tracedData.width;
 
   return (
     <>
@@ -577,9 +577,9 @@ function KestrelBirdMesh({
 
       <group
         ref={groupRef}
-        position={reducedMotion ? [0, 0, 0] : [2.4, 2.1, -1.6]}
-        scale={reducedMotion ? [1, 1, 1] : [0.62, 0.62, 0.62]}
-        rotation={reducedMotion ? [0, DEFAULT_Y_ROT, 0] : [0.26, DEFAULT_Y_ROT, -0.2]}
+        position={[0, 0, 0]}
+        scale={[1, 1, 1]}
+        rotation={reducedMotion ? [0, DEFAULT_Y_ROT, 0] : [0.22, DEFAULT_Y_ROT, -0.18]}
       >
         {/* Sculpted Left Wing Feathers (punkh) — spread & flap during 5s flight, fold away on land */}
         <group ref={leftWingRef} position={[-0.35, 0.12, -0.18]} scale={[-1, 1, 1]} visible={false}>
@@ -702,7 +702,7 @@ function KestrelBirdMesh({
   );
 }
 
-const HOME_CAM_POS = new THREE.Vector3(0, 0, 8.2);
+const HOME_CAM_POS = new THREE.Vector3(0, 0, 9.0);
 const HOME_TARGET = new THREE.Vector3(0, 0, 0);
 
 function ResettingOrbitControls({
@@ -798,7 +798,7 @@ export default function Logo3DScene({
     <Canvas
       frameloop={frameloop}
       dpr={[1, 2]}
-      camera={{ position: [0, 0, 8.6], fov: 39 }}
+      camera={{ position: [0, 0, 9.0], fov: 40 }}
       gl={{
         alpha: true,
         antialias: true,
