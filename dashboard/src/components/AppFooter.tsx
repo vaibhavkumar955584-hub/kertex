@@ -49,7 +49,7 @@ export function AppFooter() {
         aria-hidden="true"
         className="pointer-events-none select-none overflow-hidden px-2 md:px-6"
       >
-        <div className="mx-auto max-w-[1200px] translate-y-[18%] leading-[0.82]">
+        <div className="mx-auto max-w-[1200px] translate-y-[18%] text-center leading-[0.82]">
           <span className="block bg-gradient-to-b from-fg via-fg/55 to-bg bg-clip-text text-[clamp(4.5rem,18vw,15rem)] font-semibold tracking-[-0.045em] text-transparent">
             Kertex
           </span>
