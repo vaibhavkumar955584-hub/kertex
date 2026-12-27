@@ -93,11 +93,16 @@ public class KertexApiClient {
     }
 
     public JsonNode uploadDeploymentZip(String projectId, Path zipFile) throws IOException, InterruptedException {
+        return uploadDeploymentZip(projectId, zipFile, false);
+    }
+
+    public JsonNode uploadDeploymentZip(String projectId, Path zipFile, boolean prod) throws IOException, InterruptedException {
         String boundary = "----KertexBoundary" + UUID.randomUUID().toString().replace("-", "");
         byte[] body = buildMultipartBody(boundary, "file", zipFile.getFileName().toString(), zipFile);
+        String query = prod ? "?prod=true" : "";
 
         HttpRequest.Builder builder = HttpRequest.newBuilder()
-                .uri(URI.create(baseUrl + "/api/projects/" + encodeSegment(projectId) + "/deployments/upload"))
+                .uri(URI.create(baseUrl + "/api/projects/" + encodeSegment(projectId) + "/deployments/upload" + query))
                 .timeout(Duration.ofMinutes(5))
                 .header("Content-Type", "multipart/form-data; boundary=" + boundary)
                 .POST(HttpRequest.BodyPublishers.ofByteArray(body));

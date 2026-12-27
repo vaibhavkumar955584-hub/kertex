@@ -2,10 +2,14 @@ package com.kertex.api.controller;
 
 import com.kertex.api.dto.ApiDtos.ApplyFixAndRetryRequest;
 import com.kertex.api.dto.ApiDtos.DeploymentResponse;
+import com.kertex.api.dto.ApiDtos.PromoteDeploymentResponse;
+import com.kertex.api.dto.ApiDtos.VerifyDeploymentRequest;
 import com.kertex.api.security.CurrentUser;
 import com.kertex.api.service.DeploymentService;
 import com.kertex.api.service.LogStreamService;
+import com.kertex.api.service.PromotionService;
 import com.kertex.common.DeploymentComparison;
+import com.kertex.common.PromotionGate;
 import com.kertex.common.ReadinessScore;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -28,10 +32,16 @@ public class DeploymentController {
 
     private final DeploymentService deploymentService;
     private final LogStreamService logStreamService;
+    private final PromotionService promotionService;
 
-    public DeploymentController(DeploymentService deploymentService, LogStreamService logStreamService) {
+    public DeploymentController(
+            DeploymentService deploymentService,
+            LogStreamService logStreamService,
+            PromotionService promotionService
+    ) {
         this.deploymentService = deploymentService;
         this.logStreamService = logStreamService;
+        this.promotionService = promotionService;
     }
 
     @GetMapping("/{id}")
@@ -83,5 +93,18 @@ public class DeploymentController {
     @GetMapping("/{id}/compare")
     public DeploymentComparison compare(@PathVariable UUID id) {
         return deploymentService.compareDeployment(CurrentUser.requireId(), id);
+    }
+
+    @PostMapping("/{id}/verify")
+    public PromotionGate.PromotionDecision verify(
+            @PathVariable UUID id,
+            @RequestBody(required = false) VerifyDeploymentRequest req
+    ) {
+        return promotionService.recordVerification(CurrentUser.requireId(), id, req);
+    }
+
+    @PostMapping("/{id}/promote")
+    public PromoteDeploymentResponse promote(@PathVariable UUID id) {
+        return promotionService.promote(CurrentUser.requireId(), id);
     }
 }

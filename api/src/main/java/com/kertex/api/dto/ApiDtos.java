@@ -188,4 +188,18 @@ public final class ApiDtos {
             String settingKey,
             String suggestedValue
     ) {}
+
+    public record VerifyDeploymentRequest(
+            com.kertex.common.BrowserCheckResult.Status status,
+            List<String> blockingErrors,
+            List<String> warnings,
+            Long durationMs,
+            String checkedAt,
+            String summary
+    ) {}
+
+    public record PromoteDeploymentResponse(
+            com.kertex.common.PromotionGate.PromotionDecision decision,
+            DeploymentResponse deployment
+    ) {}
 }

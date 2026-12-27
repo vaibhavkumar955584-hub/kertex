@@ -7,11 +7,13 @@ import { CheckCircle2, Clock, Copy, ExternalLink, RotateCcw, XCircle } from "luc
 import { AppHeader } from "@/components/AppHeader";
 import { DeploymentCompareCard } from "@/components/DeploymentCompareCard";
 import { ErrorExplainerCard } from "@/components/ErrorExplainerCard";
+import { LaunchReportCard } from "@/components/LaunchReportCard";
 import { LogViewer } from "@/components/LogViewer";
 import { PreDeployWarningsCard } from "@/components/PreDeployWarningsCard";
 import { ReadinessScoreCard } from "@/components/ReadinessScoreCard";
 import { StatusBadge } from "@/components/StatusBadge";
 import { apiClient } from "@/lib/api-client";
+import { buildLaunchReport } from "@/lib/launch-report";
 import { compareDeployments, computeReadinessScore } from "@/lib/readiness";
 import type { Deployment, QuickFixAction } from "@/lib/types";
 
@@ -73,6 +75,11 @@ export default function DeploymentDetailPage() {
   const comparison = useMemo(
     () => (deployment ? compareDeployments(deployment, lastReadyDeployment) : null),
     [deployment, lastReadyDeployment],
+  );
+
+  const launchReport = useMemo(
+    () => (deployment ? buildLaunchReport(deployment) : null),
+    [deployment],
   );
 
   const showToast = (msg: string) => {
@@ -376,6 +383,9 @@ export default function DeploymentDetailPage() {
                 onApplyQuickFix={handleApplyQuickFix}
               />
             )}
+
+            {/* Launch Gate Report */}
+            {launchReport && <LaunchReportCard report={launchReport} />}
 
             {/* Deploy Readiness Score Card */}
             {readiness && <ReadinessScoreCard readiness={readiness} />}

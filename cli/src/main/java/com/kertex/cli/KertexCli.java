@@ -1,14 +1,20 @@
 package com.kertex.cli;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.kertex.common.PreDeployWarning;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 import picocli.CommandLine.ParentCommand;
 
+import java.net.ConnectException;
+import java.net.UnknownHostException;
+import java.net.http.HttpTimeoutException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -23,6 +29,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
         subcommands = {
                 KertexCli.LoginCommand.class,
                 KertexCli.LinkCommand.class,
+                KertexCli.CheckCommand.class,
                 KertexCli.DeployCommand.class,
                 KertexCli.LogsCommand.class,
                 KertexCli.LsCommand.class,
@@ -82,10 +89,35 @@ public class KertexCli implements Runnable {
     private static int handleError(Exception e) {
         if (e instanceof KertexApiClient.ApiClientException apiEx) {
             System.err.println("Error [" + apiEx.errorCode() + "]: " + apiEx.getMessage());
+        } else if (e instanceof ConnectException) {
+            System.err.println("Network error: Could not connect to the Kertex API. Check your internet connection or --api-url.");
+        } else if (e instanceof UnknownHostException) {
+            System.err.println("Network error: Unknown host (" + e.getMessage() + "). Check --api-url.");
+        } else if (e instanceof HttpTimeoutException) {
+            System.err.println("Network error: Request to Kertex API timed out. Please retry.");
         } else {
-            System.err.println("Error: " + e.getMessage());
+            String msg = e.getMessage();
+            System.err.println("Error: " + (msg == null || msg.isBlank() ? e.getClass().getSimpleName() : msg));
         }
         return 1;
+    }
+
+    static String formatDiagnosisPlainText(JsonNode report) {
+        StringBuilder sb = new StringBuilder();
+        JsonNode diagnosis = report.has("diagnosis") ? report.get("diagnosis") : report;
+        String code = diagnosis.path("errorCode").asText(report.path("errorCode").asText("UNKNOWN_ERROR"));
+        String title = diagnosis.path("title").asText(diagnosis.path("summary").asText("Deployment failed"));
+        String explanation = diagnosis.path("explanation").asText(diagnosis.path("plainLanguage").asText(""));
+        String fix = diagnosis.path("suggestedFix").asText(diagnosis.path("fix").asText(""));
+
+        sb.append("Diagnosis [").append(code).append("]: ").append(title);
+        if (!explanation.isBlank()) {
+            sb.append(System.lineSeparator()).append("Why: ").append(explanation);
+        }
+        if (!fix.isBlank()) {
+            sb.append(System.lineSeparator()).append("Suggested fix: ").append(fix);
+        }
+        return sb.toString();
     }
 
     @Command(name = "login", description = "Authenticate with Kertex using device-code flow")
@@ -99,6 +131,9 @@ public class KertexCli implements Runnable {
         @Option(names = {"--poll-interval"}, defaultValue = "5", description = "Override poll interval in seconds")
         int pollIntervalOverride;
 
+        @Option(names = {"--timeout"}, defaultValue = "600", description = "Maximum seconds to wait for approval")
+        int timeoutSeconds;
+
         @Override
         public Integer call() {
             try {
@@ -111,12 +146,13 @@ public class KertexCli implements Runnable {
                 int intervalSeconds = pollIntervalOverride > 0
                         ? pollIntervalOverride
                         : Math.max(1, device.path("intervalSeconds").asInt(5));
+                long deadlineNanos = System.nanoTime() + Math.max(1, timeoutSeconds) * 1_000_000_000L;
 
                 System.out.println("To authenticate, open: " + verificationUri);
                 System.out.println("Enter verification code: " + userCode);
                 System.out.println("Waiting for approval...");
 
-                while (true) {
+                while (System.nanoTime() < deadlineNanos) {
                     Thread.sleep(intervalSeconds * 1000L);
                     JsonNode poll = api.pollDeviceToken(deviceCode, tokenName);
                     String status = poll.path("status").asText("").toUpperCase(Locale.ROOT);
@@ -144,6 +180,8 @@ public class KertexCli implements Runnable {
                         }
                     }
                 }
+                System.err.println("Device code expired (timed out waiting for approval). Please run `kertex login` again.");
+                return 1;
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 System.err.println("Login cancelled.");
@@ -205,6 +243,43 @@ public class KertexCli implements Runnable {
         }
     }
 
+    @Command(name = "check", description = "Run local pre-deploy checks without uploading")
+    static class CheckCommand implements Callable<Integer> {
+        @Option(names = {"--dir"}, defaultValue = ".", description = "Project directory to scan")
+        Path sourceDir;
+
+        @Option(names = {"--strict"}, description = "Treat warnings as blocking errors (exit non-zero)")
+        boolean strict;
+
+        @Override
+        public Integer call() {
+            List<PreDeployWarning> warnings = LocalPreDeployChecker.scan(sourceDir);
+            if (warnings.isEmpty()) {
+                System.out.println("OK: No pre-deploy issues found in " + sourceDir.toAbsolutePath().normalize());
+                return 0;
+            }
+
+            long criticalCount = warnings.stream()
+                    .filter(w -> w.severity() == PreDeployWarning.Severity.CRITICAL)
+                    .count();
+            long warningCount = warnings.stream()
+                    .filter(w -> w.severity() == PreDeployWarning.Severity.WARNING)
+                    .count();
+
+            for (PreDeployWarning w : warnings) {
+                System.out.printf("[%s] %s (%s)%n  %s%n",
+                        w.severity(), w.title(), w.filePath(), w.detail());
+            }
+
+            System.out.printf("Summary: %d blocking error(s), %d warning(s).%n", criticalCount, warningCount);
+            if (LocalPreDeployChecker.hasBlockingIssues(warnings, strict)) {
+                System.err.println("Pre-deploy check failed. Fix blocking issues before deploying.");
+                return 1;
+            }
+            return 0;
+        }
+    }
+
     @Command(name = "deploy", description = "Package and deploy the current directory")
     static class DeployCommand implements Callable<Integer> {
         @ParentCommand
@@ -215,6 +290,9 @@ public class KertexCli implements Runnable {
 
         @Option(names = {"--project"}, description = "Project ID (overrides .kertex.json)")
         String projectId;
+
+        @Option(names = {"--prod"}, description = "Promote to production after preview verification (default: preview deploy)")
+        boolean prod;
 
         @Option(names = {"--no-follow"}, description = "Exit immediately after upload without streaming logs")
         boolean noFollow;
@@ -236,9 +314,10 @@ public class KertexCli implements Runnable {
                 SafeZipper.ZipSummary summary = zipper.zipDirectory(sourceDir, tempZip);
                 System.out.printf("Packaged %d files (%d bytes, %d symlinks skipped).%n",
                         summary.fileCount(), summary.totalBytes(), summary.skippedSymlinks());
+                System.out.println("Mode: " + (prod ? "production (promote after preview verification)" : "preview"));
 
                 KertexApiClient api = root.client();
-                JsonNode uploaded = api.uploadDeploymentZip(resolvedProjectId, tempZip);
+                JsonNode uploaded = api.uploadDeploymentZip(resolvedProjectId, tempZip, prod);
                 String deploymentId = uploaded.hasNonNull("deploymentId")
                         ? uploaded.get("deploymentId").asText()
                         : uploaded.path("id").asText();
@@ -426,6 +505,8 @@ public class KertexCli implements Runnable {
 
     @Command(name = "explain", description = "Explain why a deployment failed")
     static class ExplainCommand implements Callable<Integer> {
+        private static final ObjectMapper MAPPER = new ObjectMapper();
+
         @ParentCommand
         KertexCli root;
 
@@ -443,7 +524,18 @@ public class KertexCli implements Runnable {
             try {
                 String effectiveFormat = agent ? "md" : format;
                 String report = root.client().fetchErrorReport(deploymentId, effectiveFormat);
-                System.out.println(report);
+                if (!agent && "json".equalsIgnoreCase(effectiveFormat)) {
+                    System.out.println(report);
+                } else if (!agent && report.trim().startsWith("{")) {
+                    try {
+                        JsonNode node = MAPPER.readTree(report);
+                        System.out.println(formatDiagnosisPlainText(node));
+                    } catch (Exception ignored) {
+                        System.out.println(report);
+                    }
+                } else {
+                    System.out.println(report);
+                }
                 return 0;
             } catch (Exception e) {
                 return handleError(e);

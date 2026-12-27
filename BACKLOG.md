@@ -1,11 +1,17 @@
 # Kertex Overnight Backlog
 
 ## P0 — Security
-- [x] **P0-1: Owner checks, CSRF, rate limits, cookie auth, and raw proxy sandbox** *(verified on `api/` via `Phase1SecurityTest`, `OvernightFeaturesTest` cross-user 404s)*
+- [x] **P0-1: Owner checks, CSRF, rate limits, cookie auth, and raw proxy sandbox** *(verified on `api/` via `Phase1SecurityTest`, `OvernightFeaturesTest`, and `PromotionGateApiTest` cross-user 404s)*
 - [x] **P0-2: Path traversal & symlink protection** *(verified via `SafeZipValidatorTest`, `WorkerUnitTest`, `SecurityHardeningTest`, and `OvernightFeaturesTest` `..` attack)*
+- [x] **P0-3: Hardened GitHub OAuth callback (`7da1707`) with verified email account linking**
 
-## P1 — Real Java Builds
-- [~] **P1-1: Unbuilt Vite repo built in Docker & opened in browser** — **BLOCKED** (Docker daemon offline on this host)
+## P1 — Real Java Builds & Proven Launch MVP
+- [x] **Phase 1: Auto-show GitHub account repos on `/new`** *(directly below repo input, outside `showAdvanced`, with search/filter/loading/empty/error states and `429 GITHUB_RATE_LIMIT` in `/api/repos`)*
+- [~] **Phase 2: Unbuilt Vite repo built in Docker & opened in browser** — **BLOCKED** (Docker daemon offline on this host: `open //./pipe/dockerDesktopLinuxEngine` not found)
+- [x] **Phase 3: Proven Launch Browser Verification & Promotion Gate** *(`BrowserCheckResult`, `PromotionGate`, `PromotionGateTest` in `common/`; `infra/browser-check/check.mjs`, `BrowserCheckRunner` + `BrowserCheckRunnerTest` in `worker/`; `PromotionService`, `POST /api/deployments/{id}/verify`, `POST /api/deployments/{id}/promote`, `PromotionGateApiTest` in `api/`)*
+- [x] **Phase 4: Headline ErrorExplainer rules (`WRONG_BASE_PATH`, `BLANK_PAGE`) + Launch Report UI** *(`src/lib/launch-report.ts` + `LaunchReportCard.tsx` wired on `/deployments/[id]`)*
+- [x] **Phase 5: `kertex` CLI audit & expansion** *(`check` via `LocalPreDeployChecker`, `deploy --prod`, `explain` plain-text diagnosis formatter, lost-network/timeout hardening + tests)*
+- [x] **Phase 6: Final reactor verification (`#124`)** — `139/139` Maven tests passed (`BUILD SUCCESS`, `26.354 s`), `node --check` exit `0`, dashboard `tsc` + `next build` exit `0`, secret scan `0` production hits
 
 ## P2 — Fix and Retry
 - [x] **P2-1: `POST /api/deployments/{id}/apply-fix-and-retry` (`api/` + tests)**

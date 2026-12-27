@@ -107,6 +107,38 @@ class SafeZipperTest {
         assertFalse(Files.exists(outZip), "Partial archive should be deleted on failure");
     }
 
+    @Test
+    void handlesPathsWithSpacesCorrectly() throws IOException {
+        Path src = tempDir.resolve("my frontend app");
+        Path nested = src.resolve("src components");
+        Files.createDirectories(nested);
+        Files.writeString(src.resolve("package.json"), "{\"name\":\"spaced\"}");
+        Files.writeString(nested.resolve("Hello World.tsx"), "export default () => <div/>;");
+
+        Path outZip = tempDir.resolve("my output archive.zip");
+        SafeZipper.ZipSummary summary = new SafeZipper().zipDirectory(src, outZip);
+        List<String> entries = readEntries(outZip);
+
+        assertEquals(2, summary.fileCount());
+        assertTrue(entries.contains("package.json"));
+        assertTrue(entries.contains("src components/Hello World.tsx"));
+    }
+
+    @Test
+    void protectsAgainstZipBombExpansion() throws IOException {
+        Path src = tempDir.resolve("bomb-app");
+        Files.createDirectories(src);
+        // Highly compressible content mimicking a zip bomb payload
+        Files.writeString(src.resolve("zeros.txt"), "0".repeat(10_000), StandardCharsets.UTF_8);
+
+        Path outZip = tempDir.resolve("bomb.zip");
+        SafeZipper zipper = new SafeZipper(100, 1_024);
+
+        IOException ex = assertThrows(IOException.class, () -> zipper.zipDirectory(src, outZip));
+        assertTrue(ex.getMessage().contains("maximum uncompressed size"));
+        assertFalse(Files.exists(outZip), "Rejected zip-bomb archive must not be left on disk");
+    }
+
     private static List<String> readEntries(Path zipFile) throws IOException {
         List<String> names = new ArrayList<>();
         try (ZipInputStream zis = new ZipInputStream(Files.newInputStream(zipFile))) {

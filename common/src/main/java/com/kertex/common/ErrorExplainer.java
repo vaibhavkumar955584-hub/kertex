@@ -70,6 +70,27 @@ public final class ErrorExplainer {
             );
         }
 
+        if ("FAILED_WRONG_BASE_PATH".equals(errorCode) || "WRONG_BASE_PATH".equals(errorCode)
+                || "FAILED_BLANK_PAGE".equals(errorCode) || "BLANK_PAGE".equals(errorCode)) {
+            boolean isBasePath = "FAILED_WRONG_BASE_PATH".equals(errorCode) || "WRONG_BASE_PATH".equals(errorCode);
+            Match match = firstMatch(lines, "base path|/assets/|404|blank page|empty root");
+            return new ErrorDiagnosis(
+                    isBasePath ? "WRONG_BASE_PATH" : "BLANK_PAGE",
+                    isBasePath
+                            ? "Preview failed to load assets due to a wrong base path"
+                            : "Preview rendered a blank page",
+                    isBasePath
+                            ? "Your built `index.html` references JS/CSS from a subpath (like `/my-repo/assets/...`) that doesn't match where Kertex serves the site."
+                            : "The site built without errors, but the rendered page body or `#root` element was empty at runtime.",
+                    isBasePath
+                            ? "Set `base: '/'` in `vite.config.js` (or remove the hardcoded `homepage` subpath in `package.json`), rebuild, and redeploy."
+                            : "Check your browser console for runtime errors, missing `VITE_*` / `NEXT_PUBLIC_*` env vars, or a wrong `base` path in your bundler config.",
+                    match.lineNumber(),
+                    match.line(),
+                    null
+            );
+        }
+
         if ("NEXT_EXPORT_MISSING".equals(errorCode) || NEXT_EXPORT_MISSING.matcher(safeLog).find()) {
             Match match = firstMatch(lines, NEXT_EXPORT_MISSING.pattern());
             return new ErrorDiagnosis(
