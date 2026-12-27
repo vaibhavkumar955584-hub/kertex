@@ -131,9 +131,9 @@ export function Logo3D({ size = 340, className = "" }: Logo3DProps) {
 
     const isMobile = window.innerWidth < 768;
     const ampX = isMobile ? window.innerWidth * 0.34 : window.innerWidth * 0.3;
-    const ampY = isMobile ? 54 : 88;
+    const ampY = isMobile ? 42 : 62;
     const centerX = isMobile ? 0 : -window.innerWidth * 0.2;
-    const centerY = isMobile ? 16 : 36;
+    const centerY = isMobile ? 38 : 56;
 
     // Parametric lemniscate (∞ shape), shifted so start is on the left below navbar
     // and eased cleanly into exact resting spot (0, 0) at end of 5s flight.
@@ -172,7 +172,7 @@ export function Logo3D({ size = 340, className = "" }: Logo3DProps) {
         // Smoothly pull the tail of the ∞ loop right into the real resting location (0, 0)
         const homeBlend = Math.pow(THREE_CLAMP01((u - 0.72) / 0.28), 2);
         x = pt.x * (1 - homeBlend);
-        y = Math.max(8, pt.y) * (1 - homeBlend);
+        y = pt.y * (1 - homeBlend);
         sc = 0.92 + e * 0.08;
       } else {
         // Touchdown micro-settle at exact (0, 0)
