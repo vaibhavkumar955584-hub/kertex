@@ -138,7 +138,7 @@ export function Logo3D({ size = 340, className = "" }: Logo3DProps) {
     // Parametric lemniscate (∞ shape), shifted so start is on the left below navbar
     // and eased cleanly into exact resting spot (0, 0) at end of 5s flight.
     const infinityPoint = (u: number) => {
-      const theta = Math.PI + u * Math.PI * 2; // starts on the left (-ampX), sweeps ∞
+      const theta = u * Math.PI * 2; // starts on the RIGHT (+ampX), sweeps ∞, lands at (0, 0)
       const sinT = Math.sin(theta);
       const cosT = Math.cos(theta);
       const denom = 1 + sinT * sinT;
