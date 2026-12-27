@@ -6,12 +6,13 @@ import { ExternalLink, GitBranch, Plus, Search } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TiltCard3D } from "@/components/TiltCard3D";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, ApiError } from "@/lib/api-client";
 import type { DeploymentStatus, Project } from "@/lib/types";
 
 export default function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | DeploymentStatus>("ALL");
@@ -24,7 +25,10 @@ export default function ProjectsPage() {
         if (mounted) setProjects(data);
       })
       .catch((err) => {
-        if (mounted) {
+        if (!mounted) return;
+        if (err instanceof ApiError && err.status === 401) {
+          setAuthRequired(true);
+        } else {
           setError(err instanceof Error ? err.message : "Failed to load projects.");
         }
       })
@@ -112,6 +116,21 @@ export default function ProjectsPage() {
                 className="h-40 animate-pulse rounded border border-border bg-surface"
               />
             ))}
+          </div>
+        ) : authRequired ? (
+          <div className="flex flex-col items-center gap-4 rounded border border-border bg-surface p-10 text-center">
+            <div>
+              <h2 className="text-lg font-semibold text-fg">Sign in to view your projects</h2>
+              <p className="mt-1 max-w-md text-sm text-fg-muted">
+                Projects are private to your account. Sign in with Google or GitHub to access your deployments, logs, and environment variables.
+              </p>
+            </div>
+            <Link
+              href="/login"
+              className="inline-flex h-10 items-center justify-center rounded bg-accent px-5 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              Sign in
+            </Link>
           </div>
         ) : error ? (
           <div

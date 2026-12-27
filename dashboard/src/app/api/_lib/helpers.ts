@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
-import { ensureSchema, ensureWorkspaceUser, getDb, isUuid, type WorkspaceUser } from "@/lib/db";
+import { ensureSchema, getDb, isUuid, type WorkspaceUser } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+
+export class AuthRequiredError extends Error {
+  constructor(message = "Sign in with Google or GitHub to access your workspace.") {
+    super(message);
+    this.name = "AuthRequiredError";
+  }
+}
 import type {
   Deployment,
   DeploymentStage,
@@ -17,6 +24,9 @@ export function apiError(code: string, message: string, status: number): NextRes
 }
 
 export function handleRouteError(err: unknown, fallbackMessage = "Internal server error"): NextResponse {
+  if (err instanceof AuthRequiredError) {
+    return apiError("UNAUTHENTICATED", err.message, 401);
+  }
   const message = err instanceof Error ? err.message : fallbackMessage;
   if (message.includes("DATABASE_URL")) {
     return apiError("DB_NOT_CONFIGURED", "DATABASE_URL is not configured on the server.", 503);
@@ -342,6 +352,8 @@ export async function getProjectEnvKeys(projectId: string): Promise<string[]> {
 export async function getAuthenticatedWorkspaceUser(): Promise<WorkspaceUser> {
   await ensureSchema();
   const sessionUser = await getSessionUser();
-  if (sessionUser) return sessionUser;
-  return ensureWorkspaceUser();
+  if (!sessionUser) {
+    throw new AuthRequiredError();
+  }
+  return sessionUser;
 }

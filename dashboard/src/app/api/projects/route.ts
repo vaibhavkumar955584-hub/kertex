@@ -70,22 +70,15 @@ export async function POST(req: NextRequest) {
   try {
     await ensureSchema();
     const sessionUser = await getSessionUser();
-    const user = sessionUser ?? (await getAuthenticatedWorkspaceUser());
-    const sql = getDb();
-
-    // Free policy: 1st project deploy is free; additional projects require Google or GitHub sign-in.
     if (!sessionUser) {
-      const countRows = (await sql`
-        SELECT COUNT(*)::int AS cnt FROM projects WHERE user_id = ${user.id}::uuid
-      `) as { cnt: number }[];
-      if ((countRows[0]?.cnt ?? 0) >= 1) {
-        return apiError(
-          "GITHUB_LOGIN_REQUIRED",
-          "Your first project deploy is free. Sign in with Google or GitHub to deploy more projects.",
-          401,
-        );
-      }
+      return apiError(
+        "UNAUTHENTICATED",
+        "Sign in with Google or GitHub to create and deploy projects.",
+        401,
+      );
     }
+    const user = sessionUser;
+    const sql = getDb();
 
     let body: Record<string, unknown>;
     try {

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ensureSchema, ensureWorkspaceUser } from "@/lib/db";
+import { ensureSchema } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { handleRouteError } from "../_lib/helpers";
 
@@ -12,8 +12,7 @@ export async function GET() {
     if (sessionUser) {
       return NextResponse.json({ ...sessionUser, authenticated: true });
     }
-    const workspaceUser = await ensureWorkspaceUser();
-    return NextResponse.json({ ...workspaceUser, authenticated: false });
+    return NextResponse.json({ authenticated: false, user: null });
   } catch (err) {
     return handleRouteError(err, "Failed to load current user");
   }
