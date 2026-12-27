@@ -8,6 +8,11 @@ export async function GET(req: Request) {
   const clientId = process.env.GITHUB_APP_CLIENT_ID?.trim();
   const clientSecret = process.env.GITHUB_APP_CLIENT_SECRET?.trim();
   if (!clientId || !clientSecret) {
+    const accept = req.headers.get("accept") || "";
+    if (accept.includes("text/html")) {
+      const origin = new URL(req.url).origin;
+      return NextResponse.redirect(`${origin}/login?error=github_not_configured`);
+    }
     return apiError(
       "GITHUB_OAUTH_NOT_CONFIGURED",
       "GitHub OAuth is not configured yet on this deployment. Add GITHUB_APP_CLIENT_ID and GITHUB_APP_CLIENT_SECRET in Vercel.",

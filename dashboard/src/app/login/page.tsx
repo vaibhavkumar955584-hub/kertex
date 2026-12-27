@@ -1,7 +1,24 @@
 import Link from "next/link";
-import { Github } from "lucide-react";
+import { AlertCircle, Github } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { KertexLogo } from "@/components/KertexLogo";
+
+const ERROR_MESSAGES: Record<string, string> = {
+  github_not_configured:
+    "GitHub Sign-In is not configured on this deployment yet. Use Google Sign-In below, or add GITHUB_APP_CLIENT_ID and GITHUB_APP_CLIENT_SECRET in Vercel.",
+  google_not_configured:
+    "Google Sign-In is not configured on this deployment yet. Use GitHub Sign-In below, or add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Vercel.",
+  invalid_oauth_state:
+    "Your sign-in session expired or did not match. Please try signing in again.",
+  missing_oauth_code:
+    "The sign-in provider did not return an authorization code. Please try again.",
+  github_token_exchange_failed:
+    "GitHub sign-in could not be completed. Verify the callback URL and try again.",
+  github_user_fetch_failed:
+    "Could not load your GitHub profile. Please try again.",
+  suspended:
+    "This account is suspended. Contact the platform administrator.",
+};
 
 function GoogleIcon() {
   return (
@@ -26,7 +43,15 @@ function GoogleIcon() {
   );
 }
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const params = await searchParams;
+  const errorKey = params.error?.trim();
+  const errorMessage = errorKey ? ERROR_MESSAGES[errorKey] ?? "Sign-in failed. Please try again." : null;
+
   return (
     <div className="flex min-h-screen flex-col">
       <AppHeader />
@@ -44,6 +69,16 @@ export default function LoginPage() {
               </p>
             </div>
           </div>
+
+          {errorMessage && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs leading-relaxed text-red-800 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
 
           <div className="flex flex-col gap-3">
             <a

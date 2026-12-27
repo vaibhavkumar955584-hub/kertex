@@ -8,6 +8,11 @@ export async function GET(req: Request) {
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
   if (!clientId || !clientSecret) {
+    const accept = req.headers.get("accept") || "";
+    if (accept.includes("text/html")) {
+      const origin = new URL(req.url).origin;
+      return NextResponse.redirect(`${origin}/login?error=google_not_configured`);
+    }
     return apiError(
       "GOOGLE_OAUTH_NOT_CONFIGURED",
       "Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Vercel environment variables.",
