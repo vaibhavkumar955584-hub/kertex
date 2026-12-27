@@ -102,7 +102,7 @@ export function Logo3D({ size = 340, className = "" }: Logo3DProps) {
       const unlockOnce = () => {
         if (!soundPlayedRef.current) return;
         stopSoundRef.current?.();
-        stopSoundRef.current = playKiteFlightSound(2.6);
+        stopSoundRef.current = playKiteFlightSound(FLIGHT_DURATION_SEC);
         soundPlayedRef.current = false;
       };
       window.addEventListener("pointerdown", unlockOnce, { once: true, passive: true });
