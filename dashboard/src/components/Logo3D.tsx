@@ -125,10 +125,11 @@ export function Logo3D({ size = 340, className = "" }: Logo3DProps) {
     if (!el || reducedMotion || webglReady === false) return;
 
     const isMobile = window.innerWidth < 768;
-    const startX = isMobile ? window.innerWidth * 0.4 : window.innerWidth * 0.24;
-    const leftX = isMobile ? -window.innerWidth * 0.34 : -window.innerWidth * 0.56;
-    const startY = isMobile ? -115 : -105;
-    const midY = isMobile ? -28 : -16;
+    const startX = isMobile ? window.innerWidth * 0.36 : window.innerWidth * 0.22;
+    const leftX = isMobile ? -window.innerWidth * 0.32 : -window.innerWidth * 0.54;
+    // Start strictly BELOW the navbar + progress bar so the K never hides behind them
+    const startY = isMobile ? 6 : 12;
+    const midY = isMobile ? 20 : 28;
 
     let rafId = 0;
     let lastFeatherSpawn = 0;
@@ -151,13 +152,13 @@ export function Logo3D({ size = 340, className = "" }: Logo3DProps) {
         const u = elapsed / 2.2;
         const e = easeInOutSine(u);
         x = startX + (leftX - startX) * e;
-        y = startY + (midY - startY) * e - Math.sin(u * Math.PI) * 58;
-        sc = 0.88 + u * 0.08;
+        y = startY + (midY - startY) * e + Math.sin(u * Math.PI) * 26;
+        sc = 0.9 + u * 0.06;
       } else if (elapsed < 4.15) {
         const u = (elapsed - 2.2) / 1.95;
         const e = easeOutCubic(u);
         x = leftX * (1 - e);
-        y = midY * (1 - e) - Math.sin(u * Math.PI) * 46;
+        y = midY * (1 - e) + Math.sin(u * Math.PI) * 18;
         sc = 0.96 + e * 0.04;
       } else {
         const u = Math.min((elapsed - 4.15) / 0.85, 1);
@@ -329,9 +330,9 @@ export function Logo3D({ size = 340, className = "" }: Logo3DProps) {
           ref={wrapperRef}
           style={{
             width: "100%",
-            maxWidth: Math.round(size * 1.12),
+            maxWidth: Math.round(size * 1.24),
             aspectRatio: "1 / 1",
-            minHeight: Math.min(aspectHeight, 220),
+            minHeight: Math.min(aspectHeight, 240),
             opacity: 1,
           }}
           className={`relative inline-flex shrink-0 cursor-grab select-none items-center justify-center border-0 bg-transparent shadow-none outline-none active:cursor-grabbing focus:outline-none focus-visible:outline-none ${className}`}

@@ -560,8 +560,8 @@ function KestrelBirdMesh({
     }
   });
 
-  // Bold full-size K inside a generous bounding sphere so rotating 360° NEVER clips any wingtip
-  const scale = 4.55 / tracedData.width;
+  // Bold, larger full-size K inside a generous bounding sphere (zero clipping on 360° revolve)
+  const scale = 5.15 / tracedData.width;
 
   return (
     <>
@@ -798,7 +798,7 @@ export default function Logo3DScene({
     <Canvas
       frameloop={frameloop}
       dpr={[1, 2]}
-      camera={{ position: [0, 0, 8.4], fov: 38 }}
+      camera={{ position: [0, 0, 8.6], fov: 39 }}
       gl={{
         alpha: true,
         antialias: true,
