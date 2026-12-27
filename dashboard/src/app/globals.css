@@ -84,7 +84,7 @@ html,
 body {
   background-color: var(--bg);
   color: var(--fg);
-  overflow-x: hidden;
+  overflow-x: clip;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
