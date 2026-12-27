@@ -19,13 +19,13 @@ interface TracedPiece {
 const DEFAULT_Y_ROT = THREE.MathUtils.degToRad(-18);
 const MAX_TILT_RAD = THREE.MathUtils.degToRad(12);
 const MAX_SCROLL_ROT_RAD = THREE.MathUtils.degToRad(35);
-const LOAD_TOTAL_SEC = 1.2;
-const LOAD_PIECE_DUR = 0.85;
+const LANDING_TOTAL_SEC = 1.45;
 const SPIN_DURATION_SEC = 0.7;
 const SWEEP_CYCLE_SEC = 8.0;
 const FLOAT_AMP = 0.055; // ~6px vertical float at typical hero size
 const HOVER_Z_SPREAD = 28; // SVG units (~0.18 Three.js units)
 const SCROLL_Z_SPREAD = 36; // SVG units (~0.23 Three.js units)
+const FLARE_Z_SPREAD = 34; // Wing fan-out during pre-touchdown air-brake flare
 
 function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
@@ -49,6 +49,7 @@ function KestrelBirdMesh({
   reducedMotion,
 }: KestrelBirdMeshProps) {
   const groupRef = useRef<THREE.Group>(null);
+  const shadowRef = useRef<THREE.Mesh>(null);
   const sweepLightRef = useRef<THREE.PointLight>(null);
   const meshRefs = useRef<(THREE.Mesh | null)[]>([]);
   const targetTiltRef = useRef({ x: 0, y: 0 });
@@ -60,6 +61,30 @@ function KestrelBirdMesh({
   const loadDoneRef = useRef(reducedMotion);
   const lastSpinIdRef = useRef(0);
   const spinElapsedRef = useRef<number | null>(null);
+
+  const shadowTexture = useMemo(() => {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const grad = ctx.createRadialGradient(128, 64, 6, 128, 64, 120);
+    grad.addColorStop(0, "rgba(24, 24, 48, 0.55)");
+    grad.addColorStop(0.45, "rgba(24, 24, 48, 0.22)");
+    grad.addColorStop(1, "rgba(24, 24, 48, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 128);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return tex;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      shadowTexture?.dispose();
+    };
+  }, [shadowTexture]);
 
   const pieces = useMemo(() => {
     const loader = new SVGLoader();
@@ -101,18 +126,7 @@ function KestrelBirdMesh({
     const total = Math.max(raw.length - 1, 1);
     return raw.map((p, i) => {
       const norm = (i / total) * 2 - 1; // [-1, 1] for symmetric Z spread
-      const maxDelay = Math.max(0, LOAD_TOTAL_SEC - LOAD_PIECE_DUR);
-      const delay = (i / total) * maxDelay;
-      const sign = i % 2 === 0 ? 1 : -1;
-      const layerBoost = p.layer.toLowerCase().includes("front") ? 28 : 0;
-      const loadOffsetZ = sign * (75 + Math.abs(norm) * 55 + layerBoost);
-
-      return {
-        ...p,
-        norm,
-        delay,
-        loadOffsetZ,
-      };
+      return { ...p, norm };
     });
   }, []);
 
@@ -154,12 +168,17 @@ function KestrelBirdMesh({
     if (!g) return;
 
     if (reducedMotion) {
-      g.position.y = 0;
-      g.rotation.x = 0;
-      g.rotation.y = DEFAULT_Y_ROT;
+      g.position.set(0, 0, 0);
+      g.rotation.set(0, DEFAULT_Y_ROT, 0);
+      g.scale.set(1, 1, 1);
       for (let i = 0; i < pieces.length; i++) {
         const mesh = meshRefs.current[i];
         if (mesh) mesh.position.z = pieces[i].z;
+      }
+      if (shadowRef.current) {
+        shadowRef.current.scale.set(1, 1, 1);
+        const mat = shadowRef.current.material as THREE.MeshBasicMaterial;
+        mat.opacity = 0.28;
       }
       if (sweepLightRef.current) sweepLightRef.current.intensity = 0;
       return;
@@ -220,18 +239,92 @@ function KestrelBirdMesh({
       damp,
     );
 
-    // 4. Slow idle float (~6px max)
-    g.position.y = Math.sin(t * 0.9) * FLOAT_AMP;
-    g.rotation.x = currentTiltRef.current.x;
-    g.rotation.y = DEFAULT_Y_ROT + currentTiltRef.current.y + scrollRotRef.current + spinOffsetY;
+    // 4. Bird-landing entrance choreography (0 -> 1.45s, once)
+    let landX = 0;
+    let landY = 0;
+    let landZ = 0;
+    let landRx = 0;
+    let landRz = 0;
+    let landScaleX = 1;
+    let landScaleY = 1;
+    let landScaleZ = 1;
+    let flareSpread = 0;
+    let shadowScale = 1;
+    let shadowOpacity = 0.28;
+
+    if (!loadDoneRef.current) {
+      if (t >= LANDING_TOTAL_SEC) {
+        loadDoneRef.current = true;
+      } else {
+        // Phase A: Glide-in arc (0.0 -> 0.92s)
+        const glideU = THREE.MathUtils.clamp(t / 0.92, 0, 1);
+        const glideE = easeOutCubic(glideU);
+        const inv = 1 - glideE;
+        const arcLift = Math.sin(glideU * Math.PI) * 0.42;
+        landX = inv * 2.4;
+        landY = inv * 2.1 + arcLift * 0.35;
+        landZ = inv * -1.6;
+        const baseScale = THREE.MathUtils.lerp(0.62, 1.0, glideE);
+        landScaleX = baseScale;
+        landScaleY = baseScale;
+        landScaleZ = baseScale;
+
+        // Nose-down glide pitch (+0.26), then bank (-0.20) fading to level
+        landRx = inv * 0.26;
+        landRz = inv * -0.2;
+
+        // Phase B: Air-brake flare & wing feather spread (0.68 -> 1.08s)
+        if (t >= 0.68 && t <= 1.08) {
+          const flareU = (t - 0.68) / 0.4;
+          const bell = Math.sin(flareU * Math.PI);
+          landRx += bell * -0.16; // pitch back to brake
+          flareSpread = bell * FLARE_Z_SPREAD;
+        }
+
+        // Phase C: Touchdown micro-dip & settle (1.02 -> 1.45s)
+        if (t >= 1.02) {
+          const settleU = THREE.MathUtils.clamp((t - 1.02) / 0.43, 0, 1);
+          const damping = Math.exp(-5.2 * settleU);
+          const dip = Math.sin(settleU * Math.PI * 2.1) * damping;
+          landY += -0.085 * dip;
+          landScaleY *= 1 - 0.055 * dip;
+          landScaleX *= 1 + 0.03 * dip;
+        }
+
+        // Contact shadow grows and darkens as bird nears perch
+        shadowScale = THREE.MathUtils.lerp(0.32, 1.0, glideE);
+        shadowOpacity = THREE.MathUtils.lerp(0.0, 0.28, glideE);
+      }
+    }
+
+    // Gentle idle float fades in after landing so handoff is seamless
+    const floatBlend = loadDoneRef.current
+      ? 1
+      : THREE.MathUtils.clamp((t - 1.15) / 0.3, 0, 1);
+    const floatY = Math.sin(t * 0.9) * FLOAT_AMP * floatBlend;
+
+    g.position.set(landX, landY + floatY, landZ);
+    g.scale.set(landScaleX, landScaleY, landScaleZ);
+    g.rotation.set(
+      currentTiltRef.current.x + landRx,
+      DEFAULT_Y_ROT + currentTiltRef.current.y + scrollRotRef.current + spinOffsetY,
+      landRz,
+    );
+
+    if (shadowRef.current) {
+      const floatShadow = 1 - floatY * 0.9;
+      const scrollFade = 1 - scrollSpreadRef.current * 0.65;
+      shadowRef.current.scale.set(shadowScale * floatShadow, shadowScale * floatShadow, 1);
+      const mat = shadowRef.current.material as THREE.MeshBasicMaterial;
+      mat.opacity = shadowOpacity * scrollFade;
+    }
 
     // 5. Soft light sweep across the K every 8 seconds
     const sweepLight = sweepLightRef.current;
     if (sweepLight) {
       const cycle = (t % SWEEP_CYCLE_SEC) / SWEEP_CYCLE_SEC;
-      // Active sweep window across the first ~35% of the 8s cycle
       if (cycle < 0.35) {
-        const u = cycle / 0.35; // 0 -> 1
+        const u = cycle / 0.35;
         sweepLight.position.x = THREE.MathUtils.lerp(-5.5, 5.5, u);
         sweepLight.intensity = Math.sin(u * Math.PI) * 2.2;
       } else {
@@ -239,11 +332,9 @@ function KestrelBirdMesh({
       }
     }
 
-    // 6. Per-piece Z positions: on-load fly-in (~1.2s once) + hover spread + scroll spread
-    const allLocked = t >= LOAD_TOTAL_SEC;
-    if (allLocked) loadDoneRef.current = true;
-
+    // 6. Per-piece Z positions: flare spread + hover spread + scroll spread
     const totalSpread =
+      flareSpread +
       hoverSpreadRef.current * HOVER_Z_SPREAD +
       scrollSpreadRef.current * SCROLL_Z_SPREAD;
 
@@ -251,14 +342,7 @@ function KestrelBirdMesh({
       const mesh = meshRefs.current[i];
       if (!mesh) continue;
       const p = pieces[i];
-
-      let loadOffset = 0;
-      if (!loadDoneRef.current) {
-        const local = THREE.MathUtils.clamp((t - p.delay) / LOAD_PIECE_DUR, 0, 1);
-        loadOffset = p.loadOffsetZ * (1 - easeOutCubic(local));
-      }
-
-      mesh.position.z = p.z + loadOffset + p.norm * totalSpread;
+      mesh.position.z = p.z + p.norm * totalSpread;
     }
   });
 
@@ -277,7 +361,12 @@ function KestrelBirdMesh({
         color="#eef2ff"
       />
 
-      <group ref={groupRef} rotation={[0, DEFAULT_Y_ROT, 0]}>
+      <group
+        ref={groupRef}
+        position={reducedMotion ? [0, 0, 0] : [2.4, 2.1, -1.6]}
+        scale={reducedMotion ? [1, 1, 1] : [0.62, 0.62, 0.62]}
+        rotation={reducedMotion ? [0, DEFAULT_Y_ROT, 0] : [0.26, DEFAULT_Y_ROT, -0.2]}
+      >
         <Center>
           <group scale={[scale, -scale, scale]}>
             {pieces.map((p, i) => (
@@ -287,7 +376,7 @@ function KestrelBirdMesh({
                   meshRefs.current[i] = el;
                 }}
                 geometry={p.geometry}
-                position={[0, 0, reducedMotion ? p.z : p.z + p.loadOffsetZ]}
+                position={[0, 0, p.z]}
               >
                 <meshStandardMaterial
                   color={p.color}
@@ -299,6 +388,23 @@ function KestrelBirdMesh({
           </group>
         </Center>
       </group>
+
+      {shadowTexture && (
+        <mesh
+          ref={shadowRef}
+          position={[0, -1.62, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={reducedMotion ? [1, 1, 1] : [0.32, 0.32, 1]}
+        >
+          <planeGeometry args={[3.4, 1.5]} />
+          <meshBasicMaterial
+            map={shadowTexture}
+            transparent
+            opacity={reducedMotion ? 0.28 : 0}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
     </>
   );
 }
