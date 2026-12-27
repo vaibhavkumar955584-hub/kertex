@@ -2,16 +2,18 @@ import Link from "next/link";
 import { ArrowRight, FolderGit2 } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { Logo3D } from "@/components/Logo3D";
-import { FailureReportShowcase } from "@/components/landing/FailureReportShowcase";
-import { ThreeStepsTimeline } from "@/components/landing/ThreeStepsTimeline";
+import { ScrollStageIndicator } from "@/components/landing/ScrollStageIndicator";
+import { WhyKertexComparison } from "@/components/landing/WhyKertexComparison";
+import { BreakItYourselfDemo } from "@/components/landing/BreakItYourselfDemo";
+import { ScanYourRepoCard } from "@/components/landing/ScanYourRepoCard";
+import { WhoItsForTabs } from "@/components/landing/WhoItsForTabs";
 import { FrameworksShowcase } from "@/components/landing/FrameworksShowcase";
-import { PreDeployChecksShowcase } from "@/components/landing/PreDeployChecksShowcase";
-import { FailureRulesFlipper } from "@/components/landing/FailureRulesFlipper";
 
 export default function LandingPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <AppHeader active="landing" />
+      <ScrollStageIndicator />
 
       <main className="relative flex-1">
         {/* Subtle architectural grid behind hero */}
@@ -35,7 +37,7 @@ export default function LandingPage() {
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href="/projects"
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded bg-accent px-5 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded bg-accent px-5 text-sm font-medium text-accent-fg transition-colors duration-100 hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98]"
                 >
                   <FolderGit2 className="h-4 w-4" aria-hidden="true" />
                   <span>Open Workspace</span>
@@ -43,7 +45,7 @@ export default function LandingPage() {
 
                 <Link
                   href="/new"
-                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded border border-border bg-surface px-4 text-sm font-medium text-fg transition-colors hover:border-border-strong hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded border border-border bg-surface px-4 text-sm font-medium text-fg transition-colors duration-100 hover:border-border-strong hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98]"
                 >
                   <span>Import a GitHub repo</span>
                   <ArrowRight className="h-4 w-4 text-fg-muted" aria-hidden="true" />
@@ -56,21 +58,21 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* Section 1: Scroll-linked Error Explainer Showcase */}
-          <FailureReportShowcase />
+          {/* 1. Why Kertex? comparison toggle */}
+          <WhyKertexComparison />
 
-          {/* Section 2: Three Steps Timeline */}
-          <ThreeStepsTimeline />
+          {/* 2. Break it yourself interactive demo */}
+          <BreakItYourselfDemo />
 
-          {/* Section 3 & 4: Supported Frameworks & Pre-Deploy Checks */}
-          <section className="flex flex-col gap-6 border-t border-border pt-8">
-            <FrameworksShowcase />
-            <PreDeployChecksShowcase />
-          </section>
+          {/* 3. Scan your repo -> /new?repo=owner/repo (no auto-deploy) */}
+          <ScanYourRepoCard />
 
-          {/* Section 5: Common Failures Flipper */}
+          {/* 4. Who it's for tabs */}
+          <WhoItsForTabs />
+
+          {/* Supported frameworks (compact reference) */}
           <section className="flex flex-col gap-5 border-t border-border pt-8">
-            <FailureRulesFlipper />
+            <FrameworksShowcase />
           </section>
         </div>
       </main>

@@ -68,6 +68,21 @@ export default function NewProjectPage() {
   };
 
   useEffect(() => {
+    const repoParam = new URLSearchParams(window.location.search).get("repo")?.trim() ?? "";
+    if (repoParam) {
+      const cleaned = repoParam
+        .replace(/^https?:\/\/github\.com\//i, "")
+        .replace(/\.git$/i, "")
+        .trim();
+      if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(cleaned) && !cleaned.includes("..")) {
+        setManualRepo(cleaned);
+        const repoName = cleaned.split("/")[1] ?? "";
+        if (repoName) {
+          setSlug(repoName.toLowerCase().replace(/[^a-z0-9-]/g, "-"));
+        }
+      }
+    }
+
     let active = true;
     (async () => {
       try {
