@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, FolderGit2 } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
+import { AppFooter } from "@/components/AppFooter";
 import { Logo3D } from "@/components/Logo3D";
 import { ScrollStageIndicator } from "@/components/landing/ScrollStageIndicator";
 import { WhyKertexComparison } from "@/components/landing/WhyKertexComparison";
@@ -77,32 +78,7 @@ export default function LandingPage() {
         </div>
       </main>
 
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-fg-muted md:px-6">
-          <div className="flex items-center gap-3">
-            <span className="font-medium text-fg">Kertex</span>
-            <span>·</span>
-            <span>First project free · GitHub login for more</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <Link href="/projects" className="transition-colors hover:text-fg">
-              Projects
-            </Link>
-            <Link href="/new" className="transition-colors hover:text-fg">
-              Import repo
-            </Link>
-            <Link href="/settings/tokens" className="transition-colors hover:text-fg">
-              Tokens
-            </Link>
-            <Link href="/privacy" className="transition-colors hover:text-fg">
-              Privacy
-            </Link>
-            <Link href="/terms" className="transition-colors hover:text-fg">
-              Terms
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <AppFooter />
     </div>
   );
 }
