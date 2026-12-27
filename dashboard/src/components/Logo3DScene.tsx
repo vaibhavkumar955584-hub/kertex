@@ -561,7 +561,7 @@ function KestrelBirdMesh({
   // Mathematically guaranteed ZERO clipping at any 360° angle:
   // Half-width = 2.25, half-height = 1.85; at camera.z = 9.0, fov = 40°,
   // closest visible half-height = (9.0 - 2.28) * tan(20°) = 2.45 > 1.85 (+32% margin).
-  const scale = 4.5 / tracedData.width;
+  const scale = 4.9 / tracedData.width;
 
   return (
     <>

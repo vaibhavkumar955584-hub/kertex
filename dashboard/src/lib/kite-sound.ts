@@ -63,6 +63,45 @@ function scheduleKiteCall(
 }
 
 export function playKiteFlightSound(durationSec = 5.0): () => void {
+  // Optional: if user adds a royalty-free MP3 at dashboard/public/audio/kite.mp3, play it directly.
+  if (typeof window !== "undefined" && typeof Audio !== "undefined") {
+    let mp3Stopped = false;
+    let fallbackStop: (() => void) | null = null;
+    const audio = new Audio("/audio/kite.mp3");
+    audio.volume = 0.55;
+    audio.preload = "auto";
+
+    const stopAtEnd = window.setTimeout(() => {
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch {
+        // ignore
+      }
+    }, durationSec * 1000);
+
+    audio.play().catch(() => {
+      window.clearTimeout(stopAtEnd);
+      if (!mp3Stopped) {
+        fallbackStop = playProceduralKiteSound(durationSec);
+      }
+    });
+
+    return () => {
+      mp3Stopped = true;
+      window.clearTimeout(stopAtEnd);
+      try {
+        audio.pause();
+      } catch {
+        // ignore
+      }
+      fallbackStop?.();
+    };
+  }
+  return playProceduralKiteSound(durationSec);
+}
+
+function playProceduralKiteSound(durationSec = 5.0): () => void {
   const ctx = getAudioContext();
   if (!ctx) return () => {};
 

@@ -24,10 +24,10 @@ export default function LandingPage() {
           className="bg-grid-subtle pointer-events-none absolute inset-x-0 top-0 h-[560px]"
         />
 
-        <div className="relative mx-auto flex w-full max-w-[1200px] flex-col gap-10 px-4 py-10 md:px-6 md:py-12">
-          {/* Hero Row: Copy Left, Solid 3D K Emblem Exact Right */}
-          <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-            <div className="animate-fade-up flex min-w-0 flex-col gap-5 lg:col-span-7">
+        <div className="relative mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-4 py-6 md:px-6 md:py-8">
+          {/* Hero Row: Copy Left, Large Free-Standing 3D K Right (50/50 split) */}
+          <section className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+            <div className="animate-fade-up flex min-w-0 flex-col gap-4 lg:col-span-6">
               <h1 className="text-balance text-[32px] font-semibold leading-[40px] tracking-tight text-fg md:text-[42px] md:leading-[50px]">
                 Deploy your frontend, and if it fails, understand why.
               </h1>
@@ -55,8 +55,8 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="animate-fade-up delay-150 flex items-center justify-center py-2 lg:col-span-5 lg:justify-end">
-              <Logo3D size={460} className="w-[280px] sm:w-[360px] lg:w-[460px]" />
+            <div className="animate-fade-up delay-150 flex items-center justify-center lg:col-span-6 lg:justify-end">
+              <Logo3D size={520} className="w-[300px] sm:w-[400px] lg:w-[500px]" />
             </div>
           </section>
 
